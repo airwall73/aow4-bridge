@@ -1,0 +1,28 @@
+{
+  "all_sources": true,
+  "sources": [
+    {
+      "id": "假设施法者A", "origin": [0,0], "ap": 3, "cost": 1, "cd": 0,
+      "range": [1,3], "steps": [0,1,2,3], "after": [[1,[2,0]]],
+      "checks": {
+        "甲": [true,false,true],
+        "乙": [true,false,false],
+        "丙": [true,false,null]
+      }
+    },
+    {
+      "id": "假设施法者B", "origin": [3,0], "cd": 1
+    }
+  ],
+  "targets": [
+    {
+      "id": "甲", "hex": [5,0], "body": true,
+      "options": [
+        {"id":"消耗尸体","kind":"consume","legal":true,"safe":true,"worth":true,"cost":1},
+        {"id":"低血量前排","kind":"occupy","legal":true,"safe":false,"worth":false,"holds":null,"cost":2}
+      ]
+    },
+    {"id": "乙", "hex": [6,0], "body": true},
+    {"id": "丙", "hex": [4,1], "body": true}
+  ]
+}

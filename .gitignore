@@ -1,0 +1,75 @@
+# 密钥与敏感信息
+.env
+.env.*
+!.env.example
+*.key
+*.token
+*.pem
+*.pfx
+*.p12
+id_rsa*
+*credentials*
+*secret*
+
+# 依赖目录
+node_modules/
+__pycache__/
+.venv/
+pydeps/
+.aow4/
+
+# 构建产物与本地备份
+dist/
+build/
+out/
+backup/
+*.bin
+
+# 第三方工具包：只保留自写工具的源码
+tools/*
+!tools/memscan.c
+!tools/scanq.c
+
+# 数据：仅提交类/布局映射；内存快照与游戏代码 dump 留在本地
+data/*
+!data/vtables.json
+
+# 新运行记录、游戏配置和本地画面不进入版本库
+*.log
+/logs/
+*.clg
+*.cfg
+*.blob
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.mp4
+*.mkv
+*.jsonl
+*.tmp
+*.tmp.*
+*.dmp
+
+# 素材包与本地截图
+素材/
+素材包/
+assets-pack/
+screenshots/
+截图/
+Screenshot*.png
+Screenshot*.jpg
+屏幕截图*
+scratch/round*.png
+
+# 操作系统 / 编辑器垃圾
+Thumbs.db
+Desktop.ini
+.DS_Store
+~$*
+*.tmp
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

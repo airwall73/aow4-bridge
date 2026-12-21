@@ -1,0 +1,8 @@
+# Python 3.11+ on Windows x64. Uses Windows' installed Chinese OCR model.
+Pillow>=12.1,<14
+winrt-Windows.Media.Ocr>=3,<5!0; sys_platform == "win32"
+winrt-Windows.Globalization>=3,<5!0; sys_platform == "win32"
+winrt-Windows.Graphics.Imaging>=3,<5!0; sys_platform == "win32"
+winrt-Windows.Storage.Streams>=3,<5!0; sys_platform == "win32"
+winrt-Windows.Foundation>=3,<5!0; sys_platform == "win32"
+winrt-Windows.Foundation.Collections>=3,<5!0; sys_platform == "win32"

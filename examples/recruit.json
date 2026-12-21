@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "t26-gunner-a",
+  "goal": "仅当黄金之门的招募队列空闲时招一名银弹射手，保留250金。",
+  "turn": 26,
+  "steps": [
+    {
+      "id": "reserve",
+      "skill": "reserve",
+      "args": {
+        "gold": 390,
+        "mana": 0,
+        "imperium": 0
+      }
+    },
+    {
+      "id": "gunner",
+      "skill": "queue-unit",
+      "args": {
+        "city": "黄金之门",
+        "item": "银弹射手",
+        "max_gold": 140,
+        "reserve": 250
+      },
+      "requires": [
+        "reserve"
+      ]
+    }
+  ]
+}

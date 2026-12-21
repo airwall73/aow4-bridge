@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "id": "t23-harbor",
+  "goal": "核对造舰港的队列和经济。省份与边界由当前地图复核。",
+  "turn": 23,
+  "steps": [
+    {
+      "id": "overview",
+      "skill": "survey"
+    },
+    {
+      "id": "port",
+      "skill": "inspect-city",
+      "args": {
+        "city": "莫奈港"
+      },
+      "requires": [
+        "overview"
+      ]
+    },
+    {
+      "id": "look",
+      "skill": "review",
+      "args": {
+        "question": "核对省份机会和邻国边界，决定本回合是否保留招募预算。"
+      },
+      "requires": [
+        "port"
+      ]
+    },
+    {
+      "id": "balance",
+      "skill": "reserve",
+      "args": {
+        "gold": 140,
+        "mana": 0,
+        "imperium": 0
+      },
+      "requires": [
+        "look"
+      ]
+    }
+  ]
+}
