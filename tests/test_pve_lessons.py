@@ -27,7 +27,7 @@ class PvELessons(unittest.TestCase):
     def test_every_topic_has_a_decision_and_no_external_dependencies(self):
         catalog = lessons.catalog(self.paths)
         expected = {row["id"] for row in PVE_LESSONS}
-        self.assertGreaterEqual(len(expected), 50)
+        self.assertGreaterEqual(len(expected), 62)
         self.assertEqual(len(expected), len(PVE_LESSONS))
         self.assertEqual(len(catalog), len({r["id"] for r in catalog}))
         self.assertTrue({"reinforce", "outposts", "leader-fit", "guard.losses"}
@@ -91,6 +91,30 @@ class PvELessons(unittest.TestCase):
             with self.subTest(screen=screen, text=text):
                 result = lessons.search(self.paths, screen=screen, text=text)
                 self.assertIn("pve." + suffix, [row["id"] for row in result])
+        self.assertFalse(self.paths.local.exists())
+
+    def test_campaign_review_decisions_are_useful_without_old_saves(self):
+        queries = [
+            ("diplomacy", "争斗 求和 栅墙", "opening.ransom", "仍差 4"),
+            ("city", "延后并省 酒馆", "city.stability", "每省减 5"),
+            ("army", "开图 水兵 解雇", "opening.trim", "一名快斥候"),
+            ("hero", "副英雄 精英派", "hero.presets", "招募总督＋死骑"),
+            ("city", "切换总督 募役", "city.draft", "初始军阶"),
+            ("empire", "先到先得 精华提取", "empire.windows", "叛变大师"),
+            ("army", "混编 练级 黄金奇观", "army.training", "四强兵"),
+            ("army", "九本魔典 两路进攻", "war.transition", "只作经济对照"),
+            ("battle_result", "自动复活 英雄复活", "auto.resurgence", "从不"),
+            ("forge", "熔炼 军队休整", "forge.budget", "空栏"),
+            ("forge", "治疗魔杖 高度警觉", "forge.kit", "邪恶杀手"),
+            ("forge", "勇士 骑枪", "forge.lance", "尚未同档验证"),
+            ("hero_skills", "妖术契约 生命转移", "hero.warlock", "再生攻击"),
+        ]
+        for screen, text, suffix, detail in queries:
+            with self.subTest(text=text):
+                rows = lessons.search(self.paths, screen=screen, text=text, limit=1)
+                self.assertEqual([row["id"] for row in rows], ["pve." + suffix])
+                row = rows[0]
+                self.assertIn(detail, " ".join([row["advice"], row["evidence"], *row["checks"]]))
         self.assertFalse(self.paths.local.exists())
 
     def test_original_filter_semantics_and_discovery(self):
@@ -212,7 +236,8 @@ class PvELessons(unittest.TestCase):
         self.assertIn("crab-supply", by_text)
         self.assertIn("pve.opening.core", by_text)
         core, = lessons.history(self.paths, "pve.opening.core")
-        self.assertIn("30 回合左右", core["advice"])
+        self.assertIn("第 30 回合左右定下兵城", core["advice"])
+        self.assertIn("第 40 回合左右首枪出营", core["advice"])
         self.assertIn("换阵容", core["advice"])
         self.assertNotIn("高价兵要付 280", core["evidence"])
         self.assertIn("pve.city.research",

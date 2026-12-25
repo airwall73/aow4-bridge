@@ -11,8 +11,8 @@ I use it to study PvE tactics and would like to explore AI participation in PvP 
 可以先让 AI 用 [aow4-bd-design](https://github.com/airwall73/aow4-bd-design) 设计一套构筑，再用这里的工具在游戏里落实方案、打完一局并复盘。<br>
 An agent can design a build with [aow4-bd-design](https://github.com/airwall73/aow4-bd-design), then use these tools to put it into practice, play through a campaign, and review the results.
 
-这些经验来自少量实战和读档复测。[lessons.py](python/aow4_agent/lessons.py) 收录了 21 条案例，另有 [PvE 手册](docs/PVE_GUIDE.md) 和 [50 条可检索的经验](python/aow4_agent/pve_lessons.py)。换个地图、难度或版本，结论可能就会变。<br>
-These lessons come from a small number of games and repeat tests using saved games. The 21 cases in [lessons.py](python/aow4_agent/lessons.py), the [PvE guide](docs/PVE_GUIDE.md), and [50 more tips](python/aow4_agent/pve_lessons.py) are starting points. Results may vary by map, difficulty, and game build.
+这些经验来自少量实战和读档复测。[lessons.py](python/aow4_agent/lessons.py) 收录了 21 条案例，另有 [PvE 手册](docs/PVE_GUIDE.md) 和 [62 条可检索的经验](python/aow4_agent/pve_lessons.py)。换个地图、难度或版本，结论可能就会变。<br>
+These lessons come from a small number of games and repeat tests using saved games. The 21 cases in [lessons.py](python/aow4_agent/lessons.py), the [PvE guide](docs/PVE_GUIDE.md), and [62 more tips](python/aow4_agent/pve_lessons.py) are starting points. Results may vary by map, difficulty, and game build.
 
 ### 工作原理与局限 / How it works and where it falls short
 
@@ -50,7 +50,7 @@ The toolkit is available under the [MIT License](LICENSE). Feel free to use it! 
 
 ## 代理索引 / Agent index
 
-`0.4.1` · 协议 `aow4/1` · 54 个顶层命令 · 11 个技能。CLI 负责观察、输入和核验，代理负责决策。CLI 不内置 AI 模型，也不依赖作者的实战文件。构筑设计库可选，`new-game` 默认选随机派系，指定构筑需逐屏选择并核对。
+`0.4.2` · 协议 `aow4/1` · 54 个顶层命令 · 11 个技能。CLI 负责观察、输入和核验，代理负责决策。CLI 不内置 AI 模型，也不依赖作者的实战文件。构筑设计库可选，`new-game` 默认选随机派系，指定构筑需逐屏选择并核对。
 
 ### 1. 在仓库根目录安装与自检
 

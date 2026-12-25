@@ -6,12 +6,17 @@
 
 ## 用当前局面检索
 
-程序随附 21 条原有案例和 50 条跨局 PvE 经验。原案例保留编号、截图名和观测背景。跨局条目的编号以 `pve.` 开头，有适用条件、检查项、文字依据、反例和例外，不依赖旧存档或截图。样本数值和玩家建议只供估算，实际胜率与价格需要在当前版本复核。系统打法可对照 [PvE 手册](PVE_GUIDE.md)。
+程序随附 21 条原有案例和 62 条跨局 PvE 经验。原案例保留编号、截图名和观测背景。跨局条目的编号以 `pve.` 开头，有适用条件、检查项、文字依据、反例和例外，不依赖旧存档或截图。样本数值和玩家建议只供估算，实际胜率与价格需要在当前版本复核。系统打法可对照 [PvE 手册](PVE_GUIDE.md)。
 
 在仓库根目录运行下列命令。先按场景和关键词找一到两条，按需看完整历史。标签 `pve` 和 `跨局` 等效，`lessons list` 只列索引。
 
 ~~~powershell
 .\aow4.cmd lessons search --screen map --text "黄金侵扰 回救" --limit 1
+.\aow4.cmd lessons search --screen diplomacy --text "争斗 求和 栅墙"
+.\aow4.cmd lessons search --screen city --text "切换总督 募役"
+.\aow4.cmd lessons search --screen army --text "九本魔典 两路进攻"
+.\aow4.cmd lessons search --screen battle_result --text "自动复活 英雄复活"
+.\aow4.cmd lessons search --screen forge --text "治疗魔杖 高度警觉"
 .\aow4.cmd lessons search --screen city --text "研究站 林场"
 .\aow4.cmd lessons search --screen diplomacy --tags 耳语石
 .\aow4.cmd lessons search --screen battle --text "自动 人数"
@@ -19,6 +24,8 @@
 .\aow4.cmd lessons history pve.tactical.heal
 .\aow4.cmd lessons search --tags pve --limit 50
 ~~~
+
+`lessons search` 每次最多返回 50 条。要浏览全部 62 条内置 PvE 经验的索引，请运行 `lessons list`，筛选编号以 `pve.` 开头的条目，再用 `lessons history 编号` 查看详情。
 
 需要按主题查看时，可以只传一个标签，例如 `贸易路线`、`高级后勤`、`巨人杀手`、`轻率突袭`、`自动施法`、`被俘`。多个标签采用“匹配任意一个”，同时含多个词请用 `--text`。要限定跨局内容并查具体问题，可用 `--tags pve --text "祭司 临时生命"`。已有回合摘要可配合 `turn --from-json` 与 `--tags` 读取相关编号，旧摘要不能授权新动作。
 
