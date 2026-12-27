@@ -222,6 +222,20 @@ def _panel_label(f, lines, text, x, y, anchor="lt"):
     return any(s.text == text and abs(s.x-cx) <= 22*f.s and abs(s.y-cy) <= 12*f.s for s in lines)
 
 
+def _tracked_objective(f, lines):
+    # A tracker title starts at the left edge, followed by a bulleted
+    # progress count on the first or second line, underneath the list area.
+    if any(_panel_label(f, lines, label, x, y) for label, x, y in (
+            ("城邦", 260, 163), ("名称", 246, 236), ("英雄总览", 244, 164))):
+        return False
+    title = any(abs(s.left-100*f.s) <= 12*f.s and abs(s.y-145*f.s) <= 7*f.s
+                and re.search(r"[\u4e00-\u9fff]{2}", s.text) for s in lines)
+    return title and any(abs(s.left-103*f.s) <= 12*f.s
+                         and min(abs(s.y-y*f.s) for y in (171, 195)) <= 7*f.s
+                         and re.match(r"[·•]\d{1,4}[/／]\d{1,4}[\u4e00-\u9fff]", s.text)
+                         for s in lines)
+
+
 def army_list_visible(f):
     # A world-event banner can mention armies in this exact corner of the
     # map. Cross-check the centered heading with a tab, column or close icon.
@@ -912,6 +926,24 @@ class View:
     def enchantment(self):
         return enchantment(self.f)
 
+    def _army_under_city_close(self):
+        """Veto only the color-only city fallback, never a positive city read."""
+        f = self.f
+        if (f.has("请确认", "是否确定", "确认操作", "是否要", "你即将", "是否继续") or
+                not _tracked_objective(f, f.crop(95, 118, 432, 224)) or
+                self.round_label is None or normalized(self.prompt) not in
+                {"需要下令", "结束回合", "选择研究"}):
+            return False
+        # selected_army already validates the movement fraction twice for
+        # names containing 军队, and reads strength against the green ink.
+        army = self.army
+        if not (army and re.fullmatch(r"[\u4e00-\u9fffA-Za-z]{2,12}军队",
+                                      normalized(army.get("name") or "")) and
+                (army.get("strength") or 0) > 0 and (army.get("max_movement") or 0) > 0 and
+                army.get("movement") is not None and 0 <= army["movement"] <= army["max_movement"]):
+            return False
+        return bool(self.city) and not any(self.city.values())
+
     @cached_property
     def scene(self):
         f = self.f
@@ -925,8 +957,15 @@ class View:
             return "advanced" if f.has("游戏流程") else "realm_setup"
         if f.has("创建派系", "你的征途") and f.has("筛选", "资料库", "随机派系"):
             return "factions"
+        from .tactical import confirmation_scene, is_tactical, tactical_scene
         if preview_check(f) and not self.hud:
-            return "faction_preview"
+            # Lava and a green unit badge can imitate both faction buttons.
+            # A collision only vetoes the shortcut. Keep the usual priority of
+            # pause, results, shaded dialogs and targeting over the battlefield.
+            combat = is_tactical(f, arrows_only=True) and (
+                self.round_label is not None or tactical_scene(f) != "tactical")
+            if not combat and not confirmation_scene(f):
+                return "faction_preview"
         if f.has("正在前往界域", "正在加载"):
             return "loading"
         if f.has("初始魔法", "新的统治者", "塑造新的", "这个界域的主人"):
@@ -955,7 +994,6 @@ class View:
         if (("观看录像" in buttons and "关闭" in buttons) or reward_offset(f, buttons)
                 or f.has("战斗结果", "重播战斗")):
             return "battle_result"
-        from .tactical import confirmation_scene, is_tactical, tactical_scene
         if confirmation := confirmation_scene(f):
             return confirmation
         if is_tactical(f):
@@ -1006,9 +1044,19 @@ class View:
             return "forge"
         if army_list_visible(f):
             return "armies"
-        if ("城邦" in headers and f.has("名称")) or (
-                red_close(f, 495, 132) and len(self.hud) >= 2):
+        if "城邦" in headers and f.has("名称"):
             return "cities"
+        if red_close(f, 495, 132) and len(self.hud) >= 2:
+            # The city list and hero overview share this close icon. Returning
+            # from a hero can leave full-frame OCR blank over the whole list.
+            panel = f.crop(52, 99, 491, 328)
+            if all(_panel_label(f, panel, text, x, y) for text, x, y in (
+                    ("英雄总览", 244, 164), ("英雄", 81, 301), ("监狱", 244, 301), ("墓穴", 407, 301))):
+                return "heroes"
+            # A red patch on the world map can resemble the list close icon.
+            # Veto only this fallback. Keep ordinary map and panel priorities.
+            if not _tracked_objective(f, panel) or self.round_label is None:
+                return "cities"
         if len(self.hud) >= 2:
             if self.notices:
                 return "notice"
@@ -1026,8 +1074,10 @@ class View:
                 return "recruitment"
             if red_close(f, 470, 123) and red_close(f, 903, 122):
                 return "city_subpanel"
-            if red_close(f, 470, 123) or f.has("未并入行省", "生产口粮", "生产货品") or (
+            if f.has("未并入行省", "生产口粮", "生产货品") or (
                     len(f.in_box(0, 465, 455, 509)) > 3 and f.in_box(0, 317, 460, 443)):
+                return "city"
+            if red_close(f, 470, 123) and not self._army_under_city_close():
                 return "city"
             if self.army:
                 return "army"

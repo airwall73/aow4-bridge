@@ -12,14 +12,15 @@ from .vision import TACTICAL_STOPS, fraction, text_of
 LOCAL_SIDE = 0
 
 
-def is_tactical(f):
-    # Three playback arrows above the battlefield. At least one arrow must be lit,
-    # and the gaps between them must be the dark playback panel.
+def is_tactical(f, *, arrows_only=False):
+    # Two lit arrows and dark gaps identify the playback panel without text.
+    # Only the ordinary path may fall back to a bright toggle plus a label.
     gaps = (1640, 1695, 1720, 1762, 1821)
     if sum(max(f.pixel(x, 62, "rt")) < 26 for x in gaps) < 4:
         return False
     return sum(max(f.pixel(x, 62, "rt")) > 75 for x in (1667, 1732, 1794)) >= 2 or (
-        max(f.pixel(1856, 62, "rt")) > 100 and f.has("下一单位", "结束回合", "切换自动战斗"))
+        not arrows_only and max(f.pixel(1856, 62, "rt")) > 100
+        and f.has("下一单位", "结束回合", "切换自动战斗"))
 
 
 def confirmation_scene(f):
@@ -86,6 +87,30 @@ def rout_labels(f):
     return result
 
 
+def _targeting_card(f):
+    """Stable, bottom-centred evidence when the text over terrain flickers."""
+    def centered(rows, y):
+        cx, cy = f.at(951, y, "cb")
+        hits = [s for s in rows if abs(s.y-cy) <= 7*f.s]
+        if len(hits) == 1 and abs(hits[0].x-cx) <= 12*f.s:
+            return normalized(hits[0].text)
+        return ""
+
+    if centered(f.crop(788, 1140, 1124, 1227, "cb"), 1191) != "取消":
+        return None
+    # A short card gives an explicit target. A taller summon card instead
+    # repeats the summon in its body and duration. A spell name, Cancel
+    # alone or a missing round number is not evidence of a decision.
+    card = f.crop(670, 1005, 1230, 1156, "cb", zoom=1.75)
+    title, body, last = (centered(card, y) for y in (1035, 1084, 1131))
+    if not title and last.startswith("指定") and any(w in last for w in ("单位", "框格", "目标")):
+        title, body = body, ""
+    elif not ("召唤" in body and "召唤" in last and "持续" in last and "回合" in last):
+        return None
+    if re.fullmatch(r"[\u4e00-\u9fff]{2,14}", title):
+        return " ".join(filter(None, (title, body, last)))
+
+
 def tactical_scene(f):
     # Playback arrows stay visible in both spell overlays. Full-frame OCR can
     # be completely empty while the local targeting and cancel labels are sharp.
@@ -94,7 +119,7 @@ def tactical_scene(f):
         return "tactical_spells"
     if "取消" in control:
         prompt = text_of(f.crop(799, 780, 1095, 894, "cb"))
-        if any(s in prompt for s in ("指定", "目标", "施放法术")):
+        if any(s in prompt for s in ("指定", "目标", "施放法术")) or _targeting_card(f):
             return "tactical_targeting"
     return "tactical"
 
@@ -238,12 +263,50 @@ def describe(view):
         return {"phase": "decision", "prompt": "战斗法术", "options": ["选择法术", "关闭"]}
     if view.scene == "tactical_targeting":
         lines = f.crop(799, 780, 1095, 894, "cb")
-        prompt = text_of([s for s in lines if "施放法术" not in s.text]) or "指定目标"
+        # Use the same card on both recognition paths: the prompt is part
+        # of the decision guard. Keep invalid-target warnings, including
+        # those a row below the original field prompt.
+        prompt = _targeting_card(f)
+        if prompt:
+            status = text_of(lines + f.crop(793, 801, 1110, 949, "cb", zoom=2.45))
+            if warning := re.search("无效目标|目标无效|超出射程|不在射程|超出范围|目标不可见|无法施放", status):
+                prompt += " " + warning[0]
+        else:
+            prompt = text_of([s for s in lines if "施放法术" not in s.text]) or "指定目标"
         return {"phase": "decision", "prompt": prompt,
                 "options": ["手动指定目标", "取消"]}
     phase, prompt = _phase(f)
     return {"round": view.round_label, "unit": unit(f), "enemy_flags_estimate": enemy_flags(f),
             "phase": phase, "prompt": prompt or None}
+
+
+def _manual_label(f, prompt):
+    # The broad pass can mangle just the four-character button. Never infer
+    # manual control from a typo, a partial opposing turn or a tooltip.
+    if not is_tactical(f):
+        return None
+    # View.scene has already read the full frame. It can veto a contradictory
+    # crop, but text elsewhere on the battlefield must not count as a vote.
+    context = prompt + " " + text_of(f.in_box(1535, 770, 1810, 932, "rb"))
+    if re.search("自动|战斗|不是|你的|对手|对方|敌方|撤退|离开|正在|等待|取消|目标", context):
+        return None
+    cx, cy = f.at(1721, 858, "rb")
+    first = None
+    for box, zoom in [((1600, 830, 1794, 888), 3), ((1620, 831, 1798, 887), 4)]:
+        rows = f.crop(*box, "rb", zoom=zoom)
+        if len(rows) != 1:
+            return None
+        line = rows[0]
+        label = normalized(line.text)
+        if (label not in {"下一单位", "结束回合"} or (first and label != first)
+                or abs(line.x-cx) > 5*f.s or abs(line.y-cy) > 6*f.s
+                or not 96*f.s <= line.right-line.left <= 117*f.s
+                or not 20*f.s <= line.bottom-line.top <= 39*f.s):
+            return None
+        first = label
+    if (first == "下一单位" and "结束" in context) or (first == "结束回合" and "下一" in context):
+        return None
+    return first
 
 
 def _phase(f):
@@ -254,6 +317,8 @@ def _phase(f):
         phase = "opponent"
     elif "下一单位" in prompt or "结束回合" in prompt:
         phase = "manual"
+    elif verified := _manual_label(f, prompt):
+        phase, prompt = "manual", verified
     else:
         phase = "unknown"
     return phase, prompt

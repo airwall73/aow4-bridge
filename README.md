@@ -50,7 +50,7 @@ The toolkit is available under the [MIT License](LICENSE). Feel free to use it! 
 
 ## 代理索引 / Agent index
 
-`0.4.2` · 协议 `aow4/1` · 54 个顶层命令 · 11 个技能。CLI 负责观察、输入和核验，代理负责决策。CLI 不内置 AI 模型，也不依赖作者的实战文件。构筑设计库可选，`new-game` 默认选随机派系，指定构筑需逐屏选择并核对。
+`0.4.3` · 协议 `aow4/1` · 54 个顶层命令 · 11 个技能。CLI 负责观察、输入和核验，代理负责决策。CLI 不内置 AI 模型，也不依赖作者的实战文件。构筑设计库可选，`new-game` 默认选随机派系，指定构筑需逐屏选择并核对。
 
 ### 1. 在仓库根目录安装与自检
 

@@ -1,6 +1,6 @@
 """Windowed, isolated, single-player Age of Wonders 4 agent controls."""
 
-__version__ = "0.4.2"
+__version__ = "0.4.3"
 
 
 class GameError(Exception):

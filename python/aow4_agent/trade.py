@@ -126,9 +126,26 @@ def _confirm_boxes(f):
 def _layout(f):
     # Count rows independently from the section headings. A missed or
     # clipped row could conceal a second destination of the same name.
-    headings = [s for s in f.crop(608, 266, 827, 1137, zoom=2.2) if abs(s.x-711) <= 7]
-    if [s.text for s in headings] != ["自由城邦", "领袖", "哨站", "外来贸易路线"]:
-        return [], False
+    labels = ["自由城邦", "领袖", "哨站", "外来贸易路线"]
+    original = f.crop(608, 266, 827, 1137, zoom=2.2)
+    headings = [s for s in original if abs(s.x-711) <= 7]
+    if [s.text for s in headings] != labels:
+        # Selection can shift OCR boxes without moving the section dividers.
+        # Recover only horizontal drift. All original labels must be visible
+        # once in order, then independently centred at two other scales.
+        anchors = [s for s in original if s.text in labels]
+        if ([s.text for s in anchors] != labels or any(abs(s.x-711) > 12 for s in anchors)
+                or any(s.text not in labels for s in headings)):
+            return [], False
+        previous = []
+        for zoom in (2, 2.5):
+            lines = f.crop(608, 266, 827, 1137, zoom=zoom)
+            headings = [s for s in lines if abs(s.x-711) <= 7 or s.text in labels]
+            if ([s.text for s in headings] != labels or
+                    any(abs(s.x-711) > 7 or abs(s.y-a.y) > 2 for s, a in zip(headings, anchors)) or
+                    any(abs(s.x-p.x) > 2 or abs(s.y-p.y) > 2 for s, p in zip(headings, previous))):
+                return [], False
+            previous = headings
     positions = []
     complete = abs(headings[0].y-290) <= 3
     for first, last in zip(headings, headings[1:]):
