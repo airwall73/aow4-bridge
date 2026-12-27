@@ -400,7 +400,9 @@ function rightPanel(x){
  if(!validChoice(x))pendingChoice=null;
  if(!own||kind!=='guide')kind='ask';
  html('planHead','<span class="capname">'+icon(discuss?'chat':'compass')+'<strong class="label">'+(discuss?'本条讨论':own?'当前决策':'决策回顾')+'</strong></span>'+
- (discuss?act('discuss','0',icon('left')+'回到决定'):'<span class="lit '+(own&&d.control.mode!=='held'?'':'past')+'">'+esc(own?(d.control.mode==='held'||newGuide()?'等待确认':d.room.stage):x.result?'已核对结果':'待复核')+'</span>'));
+ (discuss?act('discuss','0',icon('left')+'回到决定'):'<span class="lit '+(own&&d.control.mode!=='held'?'':'past')+'">'+esc(own?(d.control.mode==='held'||newGuide()?'等待确认':d.room.stage):x.result?'已核对结果':'待复核')+'</span>')+
+ '<button type="button" class="decisionRead" id="detailRead"></button>');
+ detailReadState(x);
  html('planProgress',progressButtons(x));
  $('brief').hidden=discuss;$('discussion').hidden=!discuss;
  html('brief','<h1>'+esc(x.title)+'</h1><p class="action">'+esc(x.action)+'</p>'+
@@ -787,8 +789,29 @@ function setDecisionRead(id,read){
  unsavedReadFlags.set(id,read);
  return false;
 }
+// Keep the same button, image, draft and scroll position while the flag changes.
+function detailReadState(x){
+ const b=$('detailRead');
+ if(!x||!b)return;
+ const read=decisionIsRead(x.id);
+ b.dataset.decisionRead=x.id;
+ b.setAttribute('aria-pressed',String(read));
+ b.title=read?'恢复到决策簿列表':'在决策簿中收起此条，不发送留言';
+ html('detailRead',icon(read?'left':'check')+(read?'撤销已阅':'已阅'));
+}
+function toggleDecisionRead(id,detail){
+ const x=item();
+ if(detail?(page!=='live'||x?.id!==id):page!=='archive')return;
+ const read=detail?!decisionIsRead(id):!readOnlyFilter;
+ const saved=setDecisionRead(id,read);
+ if(detail)detailReadState(x);else drawArchive();
+ if(!saved)toast('浏览器未保存，本次打开页面期间有效。',true);
+ else if(!detail)toast(read?'已收起，可在「只看已阅」中撤销。':'已恢复到决策簿。');
+}
 window.addEventListener('storage',e=>{
- if(d&&page==='archive'&&(!e.key||e.key.includes('decision-read:')))drawArchive();
+ if(!d||(e.key&&!e.key.includes('decision-read:')))return;
+ if(page==='archive')drawArchive();
+ if(page==='live')detailReadState(item());
 });
 function drawArchive(){
  const cases=reviewCases();
@@ -910,12 +933,7 @@ document.addEventListener('click',async e=>{
  if(!b||!d)return;
  const ds=b.dataset;
  if(ds.close){$(ds.close).close();return}
- if(ds.decisionRead&&page==='archive'){
-  const saved=setDecisionRead(ds.decisionRead,!readOnlyFilter);
-  drawArchive();
-  toast(saved?(readOnlyFilter?'已恢复到决策簿。':'已收起，可在「只看已阅」中撤销。'):'浏览器未保存，本次打开页面期间有效。',!saved);
-  return;
- }
+ if(ds.decisionRead)return toggleDecisionRead(ds.decisionRead,b.id==='detailRead');
  if(ds.progress)return openProgress(ds.progress,ds.progressId);
  if(ds.progressTab)return progressTab(ds.progressTab);
  if(ds.discussMore)return followUp(ds.discussMore);

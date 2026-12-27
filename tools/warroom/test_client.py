@@ -56,6 +56,31 @@ window.fetch=async (url,opts)=>{
 await new Promise(resolve=>setImmediate(resolve));
 assert.equal($('pageTitle').textContent,'测试');
 {
+ const button=$('detailRead'),x=item(),original=JSON.stringify(d),unread=[...unreadKeys()];
+ const before=requests.length,image=$('frame').src,strip=$('trail').innerHTML;
+ assert.match($('planHead').innerHTML,/id="detailRead"/);
+ assert.equal(button.dataset.decisionRead,x.id);
+ assert.equal(button['aria-pressed'],'false');
+ $('message').value='草稿待保留';pins=[[.4,.5]];marking=true;
+ toggleDecisionRead('wrong',true);assert.equal(decisionIsRead('wrong'),false);
+ toggleDecisionRead(x.id,true);
+ assert.equal(button['aria-pressed'],'true');
+ assert.match(button.innerHTML,/撤销已阅/);
+ assert.equal(values.get('aow4:'+sampleKey+':decision-read:'+x.id),'1');
+ drawArchive();assert.doesNotMatch($('entries').innerHTML,/data-jump="first"/);
+ assert.equal($('onlyRead').textContent,'只看已阅 · 1');
+ toggleDecisionRead(x.id,true);
+ assert.equal(button['aria-pressed'],'false');
+ assert.doesNotMatch(button.innerHTML,/撤销/);
+ assert.equal(decisionIsRead(x.id),false);
+ drawArchive();assert.match($('entries').innerHTML,/data-jump="first"/);
+ assert.equal($('message').value,'草稿待保留');assert.equal(marking,true);
+ assert.deepEqual(pins,[[.4,.5]]);assert.equal($('frame').src,image);
+ assert.equal($('trail').innerHTML,strip);assert.deepEqual([...unreadKeys()],unread);
+ assert.equal(JSON.stringify(d),original);assert.equal(requests.length,before);
+ $('message').value='';pins=[];marking=false;
+}
+{
  const saved={...trail},before=d;
  const card=(id,x,width)=>({dataset:{jump:id},getBoundingClientRect(){
   const left=33+x-trail.scrollLeft;return {left,right:left+width,width};

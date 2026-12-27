@@ -334,3 +334,18 @@ dialog{position:fixed;max-width:94vw;max-height:95dvh;border:1px solid var(--lin
  #screenName small{font-size:11px}
  #frameProgress button{padding-inline:5px}
 }
+
+/* The action stays the same width when it switches to undo. */
+#planHead{flex:none;gap:7px}
+#planHead>.capname{flex:none}
+#planHead>.lit{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+#detailRead{flex:none;width:92px;min-height:32px;gap:5px;padding:4px 6px;font-size:13px;color:#bce9d1;border-color:#45755e;background:#18372c;white-space:nowrap}
+#detailRead i{color:inherit}
+#detailRead svg{width:15px;height:15px}
+#detailRead[aria-pressed=true]{color:#ceddda;background:#223235;border-color:#516969}
+#detailRead:hover,#detailRead:focus-visible{border-color:var(--mint);background:#2a5040;color:#deffeb}
+@media(max-width:390px){
+ #planHead>.capname i{display:none}
+ #detailRead{width:84px;gap:3px;font-size:12px}
+}
+@media(pointer:coarse){#detailRead{min-height:38px}}
