@@ -55,6 +55,31 @@ window.fetch=async (url,opts)=>{
                 checks=r"""
 await new Promise(resolve=>setImmediate(resolve));
 assert.equal($('pageTitle').textContent,'测试');
+{
+ const saved={...trail},before=d;
+ const card=(id,x,width)=>({dataset:{jump:id},getBoundingClientRect(){
+  const left=33+x-trail.scrollLeft;return {left,right:left+width,width};
+ }});
+ let where=420;
+ Object.assign(trail,{clientWidth:300,clientLeft:2,scrollWidth:900,scrollLeft:20,
+  getBoundingClientRect:()=>({left:31}),querySelector:()=>card('first',where,100)});
+ centerMoment();assert.equal(trail.scrollLeft,320);
+ where=0;centerMoment();assert.equal(trail.scrollLeft,0);
+ where=800;centerMoment();assert.equal(trail.scrollLeft,600);
+ where=420;followMoment=false;trail.scrollLeft=137;centerMoment();
+ assert.equal(trail.scrollLeft,137);
+ trail.children=[card('left',120,100),card('first',where,100)];
+ Object.defineProperty(trail,'innerHTML',{configurable:true,set(){
+  trail.children=[card('new',0,100),card('left',230,100),card('first',where,100)];
+ }});
+ d={...before,items:[...before.items,{id:'new',title:'新决定',turn:2}]};
+ drawMoments(d.items[0],false);assert.equal(trail.scrollLeft,247);
+ drawMoments(d.items[0],false);assert.equal(trail.scrollLeft,247);
+ drawMoments(d.items[0],true);assert.equal(trail.scrollLeft,320);
+ trail.clientWidth=450;centerMoment();assert.equal(trail.scrollLeft,245);
+ for(const k of Object.keys(trail))if(!(k in saved))delete trail[k];
+ delete trail.innerHTML;Object.assign(trail,saved);d=before;centeredLeft=0;
+}
 assert.equal($('frame').src,'/r/'+sampleKey+'/image/1111111111111111111/main');
 assert.equal($('roomBanner').hidden,!readonly&&!reviewing);
 assert.equal(followDraft('test'),'');

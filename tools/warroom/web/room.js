@@ -512,14 +512,48 @@ window.addEventListener('hashchange',()=>{
  const id=reviewHash();
  if(d&&id&&d.items.some(x=>x.id===id))navigate('live',id);
 });
-function draw(){
+// Only explicit navigation resumes centering after someone scrolls the strip.
+const trail=$('trail');
+let followMoment=true,centeredLeft=0;
+function centerMoment(){
+ if(!trail.clientWidth||!followMoment)return;
+ const selected=trail.querySelector('.selected');
+ if(!selected)return;
+ const card=selected.getBoundingClientRect(),edge=trail.getBoundingClientRect().left+trail.clientLeft;
+ const target=trail.scrollLeft+card.left-edge+(card.width-trail.clientWidth)/2;
+ trail.scrollLeft=Math.max(0,Math.min(target,trail.scrollWidth-trail.clientWidth));
+ centeredLeft=trail.scrollLeft;
+}
+trail.addEventListener('scroll',()=>{
+ if(trail.clientWidth&&Math.abs(trail.scrollLeft-centeredLeft)>1)followMoment=false;
+},{passive:true});
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(centerMoment).observe(trail);
+function drawMoments(x,center){
+ const markup=ordered().map(t=>act('jump',t.id,thumb(t)+'<span class="one">'+esc(t.title)+'</span>','moment'+(t.id===x.id?' selected':''))).join('');
+ if(center)followMoment=true;
+ if(markup===trail._prev){if(center)centerMoment();return}
+ // Preserve the visible card, even when a new turn is prepended by a poll.
+ let anchor,left;
+ if(!followMoment&&trail.clientWidth){
+  const edge=trail.getBoundingClientRect().left+trail.clientLeft;
+  anchor=Array.from(trail.children).find(el=>el.getBoundingClientRect().right>edge);
+  if(anchor)left=anchor.getBoundingClientRect().left;
+ }
+ html('trail',markup);
+ if(followMoment)centerMoment();
+ else if(anchor){
+  const same=Array.from(trail.children).find(el=>el.dataset.jump===anchor.dataset.jump);
+  if(same)trail.scrollLeft+=same.getBoundingClientRect().left-left;
+ }
+}
+function draw(center=false){
  if(!d)return;
  $('load').hidden=true;$('main').hidden=false;header();reviewLinks();
  const show=page==='live';$('command').hidden=!show;$('secondary').hidden=show;
  if(!show){secondary();return}
  const x=item();if(!x){$('command').hidden=true;$('load').hidden=false;txt('load','等待主控发布首条决定');return}
  showImage(x);rightPanel(x);renderHeroes();
- html('trail',ordered().map(t=>act('jump',t.id,thumb(t)+'<span class="one">'+esc(t.title)+'</span>','moment'+(t.id===x.id?' selected':''))).join(''));
+ drawMoments(x,center);
 }
 async function refresh(){
  if(checking)return;checking=true;
@@ -655,6 +689,7 @@ function preserve(){
 }
 function navigate(p,ref='',fid=''){
  if(!d||posting)return;
+ const withinLive=p==='live'&&page==='live';
  syncReviewLink(p==='live'?ref:'');
  preserve();resetScene();focus=ref;page=p;
  $('message').value='';
@@ -663,10 +698,8 @@ function navigate(p,ref='',fid=''){
    restoreDraft();
    if(fid&&frozen!==fid){frozen=fid;pins=[]}
  }
- draw();window.scrollTo(0,0);
- if(p==='live'){
-  let el=$('trail').querySelector('.selected');if(el)$('trail').scrollLeft=el.offsetLeft-$('trail').offsetLeft-40;
- }
+ draw(p==='live');
+ if(!withinLive)window.scrollTo(0,0);
 }
 function clearMark(last=false){
  if(posting||!pins.length)return;
@@ -897,7 +930,10 @@ document.addEventListener('click',async e=>{
  }
  if(ds.go)return navigate(ds.go);
  if(ds.jump)return navigate('live',ds.jump);
- if(ds.slide)return $('trail').scrollBy({left:Number(ds.slide)*$('trail').clientWidth*.72,behavior:'smooth'});
+ if(ds.slide){
+  followMoment=false;
+  return trail.scrollBy({left:Number(ds.slide)*trail.clientWidth*.72,behavior:'smooth'});
+ }
  if(ds.discuss)return flipDiscussion(false);
  if(ds.frame)return setImage(ds.frame);
  if(ds.follow)return setImage('');
