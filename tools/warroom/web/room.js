@@ -143,9 +143,10 @@ function progressButtons(x,compact=false){
   jump('empire','imp','帝权',s.empire?.picked,'待选',s.empire?.available,'查看当时已选择和已解锁未选的帝权技能')+'</div>';
 }
 function progressCard(x,body){
- const strip=progressButtons(x,true);
- if(!strip)return act('jump',x.id,body,'entry');
- return '<article class="entry withProgress">'+act('jump',x.id,body,'entryBody')+strip+'</article>';
+ const label=readOnlyFilter?'撤销已阅':'已阅';
+ const toggle='<button class="decisionRead" data-decision-read="'+esc(x.id)+'" title="'+
+  (readOnlyFilter?'恢复到决策簿列表':'收起这项，不发送留言')+'">'+icon(readOnlyFilter?'left':'check')+label+'</button>';
+ return '<article class="entry withProgress">'+act('jump',x.id,body,'entryBody')+toggle+progressButtons(x,true)+'</article>';
 }
 const affinityColors=new Map([['混沌','chaos'],['秩序','order'],['暗影','shadow'],['自然','nature'],
  ['物质','materium'],['星辰','astral'],['星界','astral']]);
@@ -728,6 +729,25 @@ function zoom(fid,allow=true,label=''){
  $('zoom').showModal();
 }
 function toggleScale(){let on=$('zoomBox').classList.toggle('raw');txt('scale',on?'适合窗口':'原始尺寸')}
+// The session prelude scopes this browser's flags to the bound room.
+// These are neither reviews nor reply receipts and never post to the operator.
+let readOnlyFilter=false;
+const unsavedReadFlags=new Map(),decisionReadKey=id=>'decision-read:'+id;
+function decisionIsRead(id){
+ if(unsavedReadFlags.has(id))return unsavedReadFlags.get(id);
+ try{return localStorage.getItem(decisionReadKey(id))==='1'}catch{return false}
+}
+function setDecisionRead(id,read){
+ const key=decisionReadKey(id);
+ try{if(read)localStorage.setItem(key,'1');else localStorage.removeItem(key)}catch{}
+ unsavedReadFlags.delete(id);
+ if(decisionIsRead(id)===read)return true;
+ unsavedReadFlags.set(id,read);
+ return false;
+}
+window.addEventListener('storage',e=>{
+ if(d&&page==='archive'&&(!e.key||e.key.includes('decision-read:')))drawArchive();
+});
 function drawArchive(){
  const cases=reviewCases();
  if(!cases.length)reviewOnly=false;
@@ -735,27 +755,33 @@ function drawArchive(){
  txt('onlyReview',d.feedbackOnly?'只看重点':'复盘点 · '+cases.length);
  $('onlyReview').setAttribute('aria-pressed',String(reviewOnly));
  const matches=(reviewOnly?cases:ordered()).filter(x=>(!filter||x.tag===filter)&&(!query||[x.title,x.why,x.action,x.question,x.result,x.shortTitle,'T'+x.turn,...(x.facts||[])].join(' ').toLowerCase().includes(query.toLowerCase())));
- const left=matches.filter(x=>!reviewed.has(x.id)),pending=left.filter(asksPlayer);
+ const read=[],visible=[];
+ for(const x of matches)(decisionIsRead(x.id)?read:visible).push(x);
+ const left=visible.filter(x=>!reviewed.has(x.id)),pending=left.filter(asksPlayer);
  if(d.readOnly)pendingOnly=false;
- const cards=pendingOnly?pending:unreviewedOnly?left:matches;
+ const cards=readOnlyFilter?read:pendingOnly?pending:unreviewedOnly?left:visible;
+ txt('onlyRead','只看已阅 · '+read.length);
+ $('onlyRead').setAttribute('aria-pressed',String(readOnlyFilter));
  $('onlyPending').hidden=!!d.readOnly;
  txt('onlyPending','只看待答 · '+pending.length);
  $('onlyPending').setAttribute('aria-pressed',String(pendingOnly));
- txt('reviewCount','已留言 '+(matches.length-left.length)+' / '+matches.length);
+ txt('reviewCount','已留言 '+matches.filter(x=>reviewed.has(x.id)).length+' / '+matches.length);
  txt('onlyNew','只看未评 · '+left.length);
  $('onlyNew').setAttribute('aria-pressed',String(unreviewedOnly));
- const empty=pendingOnly?'当前筛选范围内没有待答问题。关闭「只看待答」可查看其他决定。':matches.length?'这些决定你都已留言。关闭「只看未评」可查看全部。':'没有匹配的记录，请换一个关键词。';
- html('entries',cards.length?cards.map(x=>progressCard(x,thumb(x)+'<span class="entrytext"><small>'+(pendingAnswer(x)?'<em class="answerTag">请你回答</em>':'')+esc(x.tag)+' · '+(x.result?'结果已核对':'结果待复核')+'</small><b>'+esc(x.title)+'</b><span>'+esc(pendingAnswer(x)?x.question:x.result||x.action)+'</span></span>')).join(''):'<p class="loading">'+empty+'</p>');
+ const empty=readOnlyFilter?'这里没有已阅的决定。关闭「只看已阅」可返回列表。':
+  matches.length&&!visible.length?'这些决定都已阅。点击「只看已阅」可查看或撤销。':pendingOnly?'当前筛选范围内没有待答问题。关闭「只看待答」可查看其他决定。':matches.length?'这些决定你都已留言。关闭「只看未评」可查看全部。':'没有匹配的记录，请换一个关键词。';
+ html('entries',cards.length?cards.map(x=>progressCard(x,thumb(x)+'<span class="entrytext"><small>'+(!readOnlyFilter&&pendingAnswer(x)?'<em class="answerTag">请你回答</em>':'')+esc(x.tag)+' · '+(x.result?'结果已核对':'结果待复核')+'</small><b>'+esc(x.title)+'</b><span>'+esc(pendingAnswer(x)?x.question:x.result||x.action)+'</span></span>')).join(''):'<p class="loading">'+empty+'</p>');
 }
 function archive(){
  const tags=['',...new Set(ordered().map(x=>x.tag).filter(Boolean))];
  if(!tags.includes(filter))filter='';
  if(!$('entries')){
-   html('secondary','<div class="row sectitle"><div><h2>决策簿</h2><p>'+(d.readOnly?'只读回看。':'金色「请你回答」标出待答问题。')+'绿色对勾表示已留言。</p></div><input id="search" aria-label="搜索决定" placeholder="搜索回合、单位、地点…" value="'+esc(query)+'"></div>'+
-    '<div class="archiveTools"><div id="filters"></div><div class="reviewTools">'+icon('check')+'<span id="reviewCount"></span><button id="onlyReview" aria-pressed="false" hidden>只看重点</button><button id="onlyPending" aria-pressed="false" hidden></button><button id="onlyNew" aria-pressed="false"></button></div></div><div id="entries"></div>');
+   html('secondary','<div class="row sectitle"><div><h2>决策簿</h2><p>'+(d.readOnly?'只读回看。':'金色「请你回答」标出待答问题。')+'「已评」表示已留言。点击「已阅」可在本浏览器收起这条决定。</p></div><input id="search" aria-label="搜索决定" placeholder="搜索回合、单位、地点…" value="'+esc(query)+'"></div>'+
+    '<div class="archiveTools"><div id="filters"></div><div class="reviewTools">'+icon('check')+'<span id="reviewCount"></span><button id="onlyReview" aria-pressed="false" hidden>只看重点</button><button id="onlyPending" aria-pressed="false" hidden></button><button id="onlyNew" aria-pressed="false"></button><button id="onlyRead" aria-pressed="false" title="查看已收起的决定，或撤销已阅"></button></div></div><div id="entries"></div>');
    $('search').oninput=e=>{query=e.target.value.trim();drawArchive()};
-   $('onlyNew').onclick=()=>{unreviewedOnly=!unreviewedOnly;pendingOnly=false;drawArchive()};
-   $('onlyPending').onclick=()=>{pendingOnly=!pendingOnly;unreviewedOnly=false;drawArchive()};
+   $('onlyRead').onclick=()=>{readOnlyFilter=!readOnlyFilter;pendingOnly=unreviewedOnly=false;drawArchive()};
+   $('onlyNew').onclick=()=>{readOnlyFilter=false;unreviewedOnly=!unreviewedOnly;pendingOnly=false;drawArchive()};
+   $('onlyPending').onclick=()=>{readOnlyFilter=false;pendingOnly=!pendingOnly;unreviewedOnly=false;drawArchive()};
    $('onlyReview').onclick=()=>{reviewOnly=!reviewOnly;drawArchive()};
  }
  html('filters',tags.map(t=>act('filter',t,esc(t||'全部'),filter===t?'chosen':'')).join(''));
@@ -842,6 +868,12 @@ document.addEventListener('click',async e=>{
  if(!b||!d)return;
  const ds=b.dataset;
  if(ds.close){$(ds.close).close();return}
+ if(ds.decisionRead&&page==='archive'){
+  const saved=setDecisionRead(ds.decisionRead,!readOnlyFilter);
+  drawArchive();
+  toast(saved?(readOnlyFilter?'已恢复到决策簿。':'已收起，可在「只看已阅」中撤销。'):'浏览器未保存，本次打开页面期间有效。',!saved);
+  return;
+ }
  if(ds.progress)return openProgress(ds.progress,ds.progressId);
  if(ds.progressTab)return progressTab(ds.progressTab);
  if(ds.discussMore)return followUp(ds.discussMore);

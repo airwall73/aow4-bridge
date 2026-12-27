@@ -306,3 +306,10 @@ dialog{position:fixed;max-width:94vw;max-height:95dvh;border:1px solid var(--lin
  #progressDetail,#progressList{padding:12px}
  #progressDetail{border-left:1px solid var(--line);border-top:none}
 }
+
+.entry.withProgress{position:relative}
+.entry .thumb .reviewed{top:auto;bottom:7px}
+.entry .decisionRead{position:absolute;top:7px;right:8px;gap:5px;padding:5px 10px;border-color:#657979;color:#e3eae6;background:#0d191bfd;font-size:13px}
+.entry .decisionRead svg{width:15px;height:15px}
+.entry .decisionRead:hover,.entry .decisionRead:focus-visible{background:#2d463f;border-color:var(--mint);color:#c3f7d7}
+@media(pointer:coarse){.entry .decisionRead{min-height:38px;padding-inline:13px}}
