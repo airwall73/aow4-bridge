@@ -39,6 +39,7 @@
 </div>
 <aside class="panel plan" id="plan">
 <div id="planHead" class="row cap"></div>
+<div id="planProgress"></div>
 <div id="brief"></div>
 <div id="discussion" hidden></div>
 <div id="compose">
@@ -58,9 +59,21 @@
 <div class="capname"><span class="lit" id="watchTitle">游戏实况</span><b>AoW4Agent</b></div>
 <div class="actions"><span id="watchClock"></span><select id="watchQuality" aria-label="视频模式"><option value="light">省资源</option><option value="smooth" selected>均衡</option><option value="fast">高帧率</option></select><button id="watchPause">暂停画面</button><button data-close="watchView" aria-label="关闭游戏实况"><i data-i="close"></i></button></div></div>
 <div id="watchBox"></div><div id="watchStatus" role="status"></div></dialog>
+<dialog id="progressDialog" aria-labelledby="progressTitle" aria-describedby="progressContext">
+<div class="progressTop"><div><div><h2 id="progressTitle"></h2><span id="progressTurn"></span></div><p id="progressContext"></p></div>
+<button data-close="progressDialog" aria-label="关闭进度"><i data-i="close"></i></button></div>
+<div id="progressTabs" role="group" aria-label="进度分类">
+<button data-progress-tab="tomes" aria-controls="progressList"><i data-i="book"></i>魔典与附魔</button>
+<button data-progress-tab="empire" aria-controls="progressList"><i data-i="imp"></i>帝权</button>
+<small>悬停、点选或用 Tab 键查看游戏原文</small>
+</div>
+<div class="progressLayout"><section id="progressList" aria-label="进度条目"></section>
+<section id="progressDetail" tabindex="0" aria-label="条目说明" aria-live="polite"></section></div>
+</dialog>
 <dialog id="help"><div class="row"><h2>一起看，一起决策</h2><button data-close="help" aria-label="关闭使用说明"><i data-i="close"></i></button></div>
 <dl>
 <dt>切换战局</dt><dd>点标题旁的「切换战局」选择当前局或往期复盘。切换时，未发出的文字和标记会暂存于本标签页。各局的留言分别保存。</dd>
+<dt>魔典与帝权</dt><dd>顶部的「最新魔典与帝权」打开最近记录，决策标题上方和决策簿卡片下方显示当时的记录。点开后悬停、轻点或聚焦图标，查看相应的游戏说明。魔典内已研究的法术和已吟唱的附魔分开列出。历史决定缺少记录时会单独标明。</dd>
 <dt>连续标记</dt><dd>在小图或放大图上点「标记」，依次点击画面放下 A、B、C，最多到 Z。可以撤销最后一点。点「完成」后写留言，按住 Ctrl 再按回车即可发送。续评沿用原图与标记。</dd>
 <dt>游戏实况</dt><dd>当前局在线时，点「看实况」可用本机 H.264 视频观看游戏窗口。可选择省资源、均衡或高帧率。画面仅供观看，暂停画面不会暂停游戏。切走标签页或关闭实况即停止取景。</dd>
 <dt>留言与复盘</dt><dd>选一个时刻，直接写下问题或建议。开始输入会锁定画面，也可以先点标记再点地图。在「讨论」或「留言」中，尚未收到答复就能点「继续聊」补充，收到答复后也能接着追问。每次补充都会单独保存。决策簿和关键时刻的绿色对勾表示你已在这条决定下留言。</dd>

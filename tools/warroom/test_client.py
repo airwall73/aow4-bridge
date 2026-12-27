@@ -65,31 +65,43 @@ assert.deepEqual(pointsOf({pin:[.1,.2]}),[[.1,.2]]);
 assert.deepEqual(pointsOf({pins:[[2,0]]}),[]);
 assert.equal($('watchOpen').hidden,readonly||reviewing);
 {
- const prev=d,seen=reviewed;
- const asked={id:'a',turn:1,tag:'路线',title:'城位',question:'城建在哪？',result:'已定'};
- d={...prev,room:{...prev.room,reviewIds:['a','blank']},items:[
-  asked,{...asked,id:'b',needsAnswer:false},{...asked,id:'c',title:'为什么？',question:''},
-  {...asked,id:'extra',needsAnswer:true},{...asked,id:'blank',question:'   '},
-  {...asked,id:'aside',question:'思路？'}]};
- reviewed=new Set();
- assert.equal(asksPlayer({...asked,needsAnswer:false}),false);
- assert.equal(asksPlayer({...asked,id:'first',result:''}),!readonly&&!reviewing);
- drawArchive();
- assert.equal($('onlyPending').hidden,readonly);
- assert.equal(($('entries').innerHTML.match(/answerTag/g)||[]).length,readonly?0:2);
- if(!readonly){
-  pendingOnly=true;drawArchive();
-  assert.equal($('onlyPending').textContent,'只看待答 · 2');
-  assert.equal(($('entries').innerHTML.match(/data-jump=/g)||[]).length,2);
-  assert.match($('entries').innerHTML,/城建在哪？/);
-  reviewed.add('a');drawArchive();
-  assert.equal($('onlyPending').textContent,'只看待答 · 1');
-  assert.doesNotMatch($('entries').innerHTML,/data-jump="a"/);
-  reviewOnly=true;drawArchive();
-  assert.match($('entries').innerHTML,/没有待答/);
-  pendingOnly=reviewOnly=false;
- }
- d=prev;reviewed=seen;
+ const before=d;
+ const ids={a:{name:'研究甲',kind:'单位附魔',desc:'法术原文'},c:{name:'研究丙',kind:'单位附魔',desc:'下一项'},b:{name:'魔典乙',tier:2,group:'混沌'},
+   e1:{name:'技能一',group:'秩序',desc:'原文 A\nB'}, e2:{name:'技能二',desc:'<strong>原文</strong>'}};
+ const then={turn:1,tomes:[{id:'b',status:'selected',research:['a'],researching:'c'}],active:[],empire:{picked:['e1'],available:['e2']}};
+ const latest={...then,turn:2,active:['a'],empire:{picked:['e1','e2'],available:[]}};
+ const x={...d.items[0],progressRef:'old'};
+ d={...d,items:[x],progress:{current:'now',snapshots:{old:then,now:latest},catalog:ids}};
+ assert.equal(progressSnapshot(x.progressRef),then);
+ assert.match(progressButtons(x),/附魔 0/);
+ assert.match(progressButtons({...x,progressRef:'now'}),/未记录/);
+ assert.doesNotMatch(progressButtons({...x,progressRef:null}),/data-progress-id/);
+ assert.doesNotMatch(progressButtons({...x,progressRef:'bad'}),/附魔 1/);
+ assert.match(progressButtons({...x,progressRef:'bad'}),/最新魔典与帝权 · T2/);
+ assert.match(progressCard(x,'title'),/data-progress-id="first"/);
+ assert.equal(progressSnapshot('__proto__'),null);
+ assert.doesNotMatch(progressIcon({name:'魔典',icon:'../unsafe'}),/<img/);
+ assert.match(progressIcon({name:'魔典',icon:'tech-1'}),new RegExp('/r/'+sampleKey+'/icon/tech-1'));
+ const {entries,body}=progressSheet(then,ids,'tomes');
+ assert.match(body,/魔典乙/);assert.match(body,/研究中/);assert.match(body,/已研究 1 项/);
+ assert.doesNotMatch(body,/已研究 · 已吟唱/);
+ assert.equal(entries.find(v=>v.data.name==='研究甲').status,'已研究');
+ assert.match(progressSheet(latest,ids,'tomes').body,/已研究 · 已吟唱/);
+ const plus={...then,tomes:[...then.tomes,{id:'general',status:'selected',research:['e1']}],active:['a','r','w']};
+ const catalog={...ids,general:{name:'通用及文化研究',kind:'general'},r:{name:'种族转换',kind:'次要种族转换'},w:{name:'世界',kind:'持续性世界法术'}};
+ const sheet=progressSheet(plus,catalog,'tomes');
+ assert.match(sheet.body,/通用及文化研究/);
+ assert.match(sheet.body,/魔典与研究 <b>1<\/b>/);
+ assert.match(sheet.body,/已吟唱附魔 <b>1<\/b>/);
+ assert.match(sheet.body,/已施放种族转换 <b>1<\/b>/);
+ assert.match(sheet.body,/持续性世界法术 <b>1<\/b>/);
+ const empire=progressSheet(then,ids,'empire');
+ assert.deepEqual(empire.entries.map(v=>v.status),['已选择','已解锁未选']);
+ assert.equal(empire.entries[0].data.desc,'原文 A\nB');
+ progressView={entries:empire.entries};
+ showProgressEntry({dataset:{progressIndex:'1'},setAttribute(){}});
+ assert.match($('progressDetail').innerHTML,/&lt;strong&gt;原文&lt;\/strong&gt;/);
+ progressView=null;d=before;
 }
 {
  const old=d;
@@ -119,6 +131,33 @@ assert.equal($('watchOpen').hidden,readonly||reviewing);
  assert.equal($('badge').hidden,true);
  assert.equal(values.get('aow4:'+sampleKey+':reply-read:m0.1.20'),'1');
  d=old;page='live';messageFilter='all';inboxBadge();
+}
+{
+ const prev=d,seen=reviewed;
+ const asked={id:'a',turn:1,tag:'路线',title:'城位',question:'城建在哪？',result:'已定'};
+ d={...prev,room:{...prev.room,reviewIds:['a','blank']},items:[
+  asked,{...asked,id:'b',needsAnswer:false},{...asked,id:'c',title:'为什么？',question:''},
+  {...asked,id:'extra',needsAnswer:true},{...asked,id:'blank',question:'   '},
+  {...asked,id:'aside',question:'思路？'}]};
+ reviewed=new Set();
+ assert.equal(asksPlayer({...asked,needsAnswer:false}),false);
+ assert.equal(asksPlayer({...asked,id:'first',result:''}),!readonly&&!reviewing);
+ drawArchive();
+ assert.equal($('onlyPending').hidden,readonly);
+ assert.equal(($('entries').innerHTML.match(/answerTag/g)||[]).length,readonly?0:2);
+ if(!readonly){
+  pendingOnly=true;drawArchive();
+  assert.equal($('onlyPending').textContent,'只看待答 · 2');
+  assert.equal(($('entries').innerHTML.match(/data-jump=/g)||[]).length,2);
+  assert.match($('entries').innerHTML,/城建在哪？/);
+  reviewed.add('a');drawArchive();
+  assert.equal($('onlyPending').textContent,'只看待答 · 1');
+  assert.doesNotMatch($('entries').innerHTML,/data-jump="a"/);
+  reviewOnly=true;drawArchive();
+  assert.match($('entries').innerHTML,/没有待答/);
+  pendingOnly=reviewOnly=false;
+ }
+ d=prev;reviewed=seen;
 }
 if(!readonly){
  const rect={left:10,top:10,width:100,height:100};

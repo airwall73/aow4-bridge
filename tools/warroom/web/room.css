@@ -207,3 +207,102 @@ dialog{position:fixed;max-width:94vw;max-height:95dvh;border:1px solid var(--lin
 .inboxFilters .switch{flex-wrap:wrap}
 .inboxFilters #nextUnread{color:var(--gold);border:1px solid #735f3f}
 @media(max-width:640px){.inboxFilters .switch button{padding:5px 6px!important}}
+
+/* A decision's progress is separate from the latest totals in the header. */
+.latestProgress{font-size:12px;line-height:1.5;color:var(--gold);gap:5px;padding:2px 4px}
+.mission .latestProgress{margin-left:6px;vertical-align:middle}
+.latestProgress svg,.progressMissing i svg{width:14px;height:14px}
+#planProgress{flex:none;border-bottom:1px solid var(--weak)}
+#planProgress:not([hidden])~#discussion{min-height:0}
+.progressMissing{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;color:var(--muted);padding:7px 4px;flex-wrap:wrap}
+.progressButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:4px}
+.progressStamp{grid-column:1/-1;text-align:center;font-size:12px;color:var(--muted)}
+.progressButtons button{color:var(--pale);font-size:13px;padding:7px 3px;gap:7px;white-space:nowrap;line-height:1.45;min-height:36px}
+.progressButtons button:first-of-type{color:var(--mint)}
+.progressButtons button:last-of-type{color:var(--purple)}
+.progressButtons small{color:#b6c8c7;font-size:12px}
+.progressButtons button i svg{width:16px;height:16px}
+.progressButtons b{font:600 14px var(--mono)}
+.progressButtons button:hover{background:#223235;border-color:#405554}
+.entry.withProgress{border:1px solid var(--line);overflow:hidden}
+.entry .entryBody{flex:1;display:flex;align-items:stretch;justify-content:start;flex-direction:column;padding:0;gap:0;text-align:left;min-width:0;border:none;border-radius:0}
+.entry .entryBody:focus-visible{outline-offset:-3px}
+.entry .entryBody .thumb{flex:none}
+.entry .progressButtons,.entry .progressMissing{border-top:1px solid var(--weak);background:#101a1d}
+.entry .progressButtons button{font-size:12px;gap:5px}
+.entry .progressButtons button i svg{width:14px;height:14px}
+#progressDialog{width:min(1040px,95vw);max-width:95vw;height:min(790px,92dvh);padding:0;overflow:hidden;border-color:#52605a;overscroll-behavior:contain}
+#progressDialog[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+#progressDialog .progressTop{padding:17px 24px 8px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.progressTop>div{min-width:0}
+.progressTop>div>div{display:flex;align-items:center;gap:14px}
+#progressTurn{font:600 14px var(--serif);color:var(--gold);white-space:nowrap}
+#progressContext{font-size:13px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:4px}
+#progressTabs{display:flex;align-items:center;gap:10px;padding:5px 22px 0;border-bottom:1px solid #41524e}
+#progressTabs button{font-size:15px;color:var(--muted);padding:9px 13px 11px;border-radius:5px 5px 0 0;border-bottom:2px solid transparent}
+#progressTabs button[aria-pressed=true]{color:var(--pale);border-bottom-color:var(--gold);background:#ddba6b12}
+#progressTabs small{margin-left:auto;color:var(--muted);font-size:12px}
+.progressLayout{min-height:0;display:grid;grid-template-columns:minmax(0,1.85fr) minmax(265px,1fr);grid-template-rows:minmax(0,1fr)}
+#progressDetail,#progressList{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#465757 transparent;scrollbar-gutter:stable;padding:20px 22px}
+#progressDetail:focus-visible,#progressList:focus-visible{outline-offset:-3px}
+#progressList{background:#10181a}
+.progressGroup h3,.progressNotes h3{font-size:16px;margin-bottom:10px}
+.progressGroup h3 b{font-size:14px;color:var(--gold);margin-left:4px;font-family:var(--mono)}
+.progressGroup+.progressGroup,.progressNotes{margin-top:22px}
+.progressEmpty,.progressNotes p{color:var(--muted);font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.progressNotes{border-top:1px solid var(--weak);padding-top:14px}
+.progressNotes p+p{margin-top:5px}
+.progressGrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(151px,100%),1fr))}
+.progressBook{padding:10px;border:1px solid var(--weak);border-radius:8px;background:#152022}
+.progressBook+.progressBook{margin-top:10px}
+.progressItem{width:100%;justify-content:flex-start;text-align:left;min-width:0;padding:8px 9px;gap:9px;overflow-wrap:anywhere;border-color:#314344;background:#182527}
+.progressItem.bookEntry{background:transparent;border-color:transparent;padding:5px 8px;gap:12px}
+.progressBook .progressGrid:not(:empty){margin-top:8px}
+.progressItem:hover,.progressItem[aria-pressed=true]{border-color:#b89761;background:#342f24;color:var(--pale)}
+.progressItem strong{display:block;color:var(--ink);font-weight:500;font-size:14px}
+.progressItem.bookEntry strong{font-family:var(--serif);font-size:16px;color:var(--pale);font-weight:600;letter-spacing:.02em}
+.progressItem small{display:block;margin-top:2px;line-height:1.4;font-size:12px;color:var(--muted)}
+.progressItem.acquired small{color:var(--mint)}.progressItem.studying small{color:var(--gold)}
+.progressItem.available small{color:#c8bbdc}
+.progressIcon{--tone:#a3c3bd;display:grid;place-items:center;position:relative;isolation:isolate;flex:none;overflow:hidden;width:34px;height:34px;border:1px solid var(--tone);background:linear-gradient(135deg,#253735,#182327);border-radius:8px;color:var(--tone);font:600 17px var(--serif)}
+.progressIcon:before{content:"";position:absolute;inset:3px;border:1px solid currentColor;opacity:.22;border-radius:4px}
+.progressIcon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#101619}
+.progressIcon.chaos{--tone:#f5957d}.progressIcon.order{--tone:#e4ce84}.progressIcon.nature{--tone:#8ed6aa}.progressIcon.shadow{--tone:#ceaaec}.progressIcon.astral{--tone:#92c3fb}.progressIcon.materium{--tone:#dfa370}
+.progressItem.bookEntry .progressIcon{width:40px;height:43px;font-size:21px}
+#progressDetail{background:linear-gradient(#23303288,transparent 42%),var(--panel);border-left:1px solid var(--line);padding:25px 22px}
+.progressHeading{display:flex;align-items:center;gap:14px;overflow-wrap:anywhere}
+.progressHeading h3{font-size:20px;letter-spacing:.035em}
+.progressHeading p{color:var(--mint);font-size:12px;margin-top:5px}
+.progressHeading .progressIcon{width:54px;height:54px;font-size:28px}
+.progressSource{font-size:13px;letter-spacing:.08em;color:var(--gold);margin:20px 0 10px;display:flex;align-items:center;gap:12px}
+.progressSource:after{content:"";height:1px;flex:1;background:var(--line)}
+.progressDesc{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.86;color:#dce3dc}
+@media(max-width:760px){
+ #progressDialog{height:95dvh;width:96vw;max-width:96vw}
+ #progressDialog .progressTop{padding:10px 13px 3px}
+ #progressTitle{font-size:18px}#progressTurn{font-size:13px}
+ #progressTabs{padding:5px 10px 0;gap:5px}
+ #progressTabs button{font-size:14px;padding:8px}
+ #progressTabs small{display:none}
+ .progressLayout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) min(33dvh,240px)}
+ #progressList,#progressDetail{padding:14px}
+ #progressDetail{border-left:none;border-top:1px solid #556863}
+ .progressHeading .progressIcon{width:36px;height:36px;font-size:18px}
+ .progressHeading h3{font-size:17px}.progressHeading{gap:9px}.progressHeading p{margin-top:1px}
+ .progressSource{margin:8px 0 5px;font-size:12px}.progressDesc{font-size:14px;line-height:1.7}
+ .progressGrid{grid-template-columns:repeat(auto-fit,minmax(min(129px,100%),1fr));gap:6px}
+ .progressItem{gap:6px;padding:7px 6px}
+ .progressItem strong{font-size:13px}
+ .progressIcon{width:28px;height:28px;font-size:15px}
+ .progressBook{padding:6px}
+}
+@media(max-width:355px){.progressButtons button{gap:4px;font-size:12px}.progressTop>div>div{gap:7px}}
+@media(max-height:490px) and (min-width:540px){
+ #progressDialog .progressTop{padding:5px 12px 1px}
+ #progressTitle{font-size:16px}
+ #progressContext{display:none}
+ #progressTabs{padding:2px 10px 0}#progressTabs button{font-size:13px;padding:5px}
+ .progressLayout{grid-template-columns:minmax(0,1.35fr) minmax(190px,1fr);grid-template-rows:minmax(0,1fr)}
+ #progressDetail,#progressList{padding:12px}
+ #progressDetail{border-left:1px solid var(--line);border-top:none}
+}

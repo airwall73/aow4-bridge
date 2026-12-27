@@ -107,6 +107,149 @@ setInterval(checkRead,500);
 document.addEventListener('visibilitychange',()=>{visibleReplies.clear()});
 window.addEventListener('storage',()=>{if(d)inboxBadge()});
 
+// Decision snapshots are immutable. Only the explicit latest button follows progress.current.
+function progressSnapshot(ref){
+ const snapshots=d?.progress?.snapshots;
+ return typeof ref==='string'&&ref&&snapshots&&Object.hasOwn(snapshots,ref)?snapshots[ref]:null;
+}
+function latestProgress(){
+ const s=progressSnapshot(d?.progress?.current);
+ return s?'<button class="latestProgress" data-progress="tomes" aria-haspopup="dialog">'+icon('book')+'最新魔典与帝权 · T'+esc(s.turn)+icon('right')+'</button>':'';
+}
+const progressIds=xs=>Array.isArray(xs)?[...new Set(xs.filter(x=>typeof x==='string'&&x))]:[];
+const progressCount=xs=>Array.isArray(xs)?xs.length:'—';
+const countedBooks=xs=>Array.isArray(xs)?xs.filter(t=>t?.id&&t.id!=='general'):null;
+function spellGroups(ids,catalog){
+ const result={enchant:[],race:[],world:[],other:[]};
+ for(const id of progressIds(ids)){
+  const k=progressEntry(catalog,id).kind||'';
+  const key=/附魔/.test(k)?'enchant':/种族|转化|转换/.test(k)?'race':/世界|全局/.test(k)?'world':'other';
+  result[key].push(id);
+ }
+ return result;
+}
+function progressButtons(x,compact=false){
+ const s=progressSnapshot(x.progressRef);
+ if(!s||s.turn>x.turn){
+  if(compact&&!d.progress)return '';
+  return '<div class="progressMissing">'+icon('book')+'此决定未记录魔典与帝权'+(compact?'':latestProgress())+'</div>';
+ }
+ const jump=(tab,i,label,n,more,v,title)=>
+  '<button data-progress="'+tab+'" data-progress-id="'+esc(x.id)+'" aria-haspopup="dialog" title="'+esc(title)+'">'+
+  icon(i)+'<span>'+label+' <b>'+progressCount(n)+'</b></span><small>'+more+' '+progressCount(v)+'</small></button>';
+ const stamp=s.turn===x.turn?'':'<span class="progressStamp">记录于 T'+esc(s.turn)+'</span>';
+ return '<div class="progressButtons" role="group" aria-label="决策时的进度，第 '+esc(s.turn)+' 回合">'+stamp+
+  jump('tomes','book','魔典',countedBooks(s.tomes),'附魔',Array.isArray(s.active)?spellGroups(s.active,d.progress.catalog||{}).enchant:null,'查看当时的魔典、研究与已吟唱附魔')+
+  jump('empire','imp','帝权',s.empire?.picked,'待选',s.empire?.available,'查看当时已选择和已解锁未选的帝权技能')+'</div>';
+}
+function progressCard(x,body){
+ const strip=progressButtons(x,true);
+ if(!strip)return act('jump',x.id,body,'entry');
+ return '<article class="entry withProgress">'+act('jump',x.id,body,'entryBody')+strip+'</article>';
+}
+const affinityColors=new Map([['混沌','chaos'],['秩序','order'],['暗影','shadow'],['自然','nature'],
+ ['物质','materium'],['星辰','astral'],['星界','astral']]);
+function progressIcon(entry){
+ const first=Array.from(entry.name||'？')[0];
+ const id=entry.icon;
+ // Only local identifiers. Use a text seal when the game's art isn't available.
+ const root=typeof imagePrefix==='string'?imagePrefix.replace(/image\/$/,'icon/'):'/icon/';
+ const art=typeof id==='string'&&/^[a-zA-Z0-9_-]+$/.test(id)?
+  '<img alt="" loading="lazy" src="'+esc(root+id)+'">':'';
+ return '<span class="progressIcon '+(affinityColors.get(entry.group)||'')+'" aria-hidden="true">'+esc(first)+art+'</span>';
+}
+function progressEntry(catalog,id){
+ const found=Object.hasOwn(catalog,id)?catalog[id]:null;
+ return found&&typeof found.name==='string'?found:{name:'条目待核',desc:''};
+}
+function progressSheet(s,catalog,tab){
+ const entries=[],active=new Set(progressIds(s.active));
+ function chip(id,status,extra='',style=''){
+  const data=progressEntry(catalog,id),index=entries.push({data,status})-1;
+  return '<button type="button" data-progress-index="'+index+'" class="progressItem '+style+'" aria-pressed="false" aria-controls="progressDetail">'+
+   progressIcon(data)+'<span><strong>'+esc(data.name)+'</strong><small>'+esc(extra||status)+'</small></span></button>';
+ }
+ function group(label,ids,status,css){
+  const keys=progressIds(ids);
+  return '<section class="progressGroup"><h3>'+label+' <b>'+progressCount(ids)+'</b></h3>'+
+   (keys.length?'<div class="progressGrid">'+keys.map(id=>{
+    const e=progressEntry(catalog,id);
+    return chip(id,status,e.group||e.kind,css);
+   }).join('')+'</div>':'<p class="progressEmpty">'+(Array.isArray(ids)?'暂无条目':'尚未记录')+'</p>')+'</section>';
+ }
+ let body;
+ if(tab==='empire'){
+  body=group('已选择',s.empire?.picked,'已选择','acquired')+
+    group('已解锁未选',s.empire?.available,'已解锁未选','available');
+ }else{
+  const {enchant,race,world,other}=spellGroups(s.active,catalog);
+  body=group('已吟唱附魔',Array.isArray(s.active)?enchant:null,'已吟唱附魔','acquired');
+  if(race.length)body+=group('已施放种族转换',race,'已施放种族转换','acquired');
+  if(world.length)body+=group('持续性世界法术',world,'生效中','acquired');
+  if(other.length)body+=group('其他已生效法术',other,'生效中','acquired');
+  const books=Array.isArray(s.tomes)?s.tomes.filter(t=>t?.id):[];
+  body+='<section class="progressGroup"><h3>魔典与研究 <b>'+progressCount(countedBooks(s.tomes))+'</b></h3>';
+  if(!books.length)body+='<p class="progressEmpty">'+(Array.isArray(s.tomes)?'暂无魔典':'尚未记录')+'</p>';
+  body+=books.filter(t=>t.id!=='general').concat(books.filter(t=>t.id==='general')).map(t=>{
+   const e=progressEntry(catalog,t.id),status=t.status==='completed'?'已完成':t.status==='selected'?'已选取':'进度待核';
+   const researched=progressIds(t.research),studying=t.researching&&!researched.includes(t.researching);
+   const caption=[e.tier?'第 '+e.tier+' 阶':'',e.group,t.id==='general'?'':status,Array.isArray(t.research)?'已研究 '+researched.length+' 项':'研究未记录'].filter(Boolean).join(' · ');
+   return '<div class="progressBook">'+chip(t.id,t.id==='general'?'研究项目':status,caption,'bookEntry')+'<div class="progressGrid">'+
+    (studying?chip(t.researching,'研究中','','studying'):'')+
+    researched.map(id=>active.has(id)?chip(id,'已研究 · 已吟唱','','acquired'):chip(id,'已研究')).join('')+'</div></div>';
+  }).join('')+'</section>';
+ }
+ const notes=Array.isArray(s.notes)?s.notes.filter(n=>typeof n==='string'&&n.trim()):[];
+ if(notes.length)body+='<section class="progressNotes"><h3>记录说明</h3>'+notes.map(n=>'<p>'+esc(n)+'</p>').join('')+'</section>';
+ return {body,entries};
+}
+let progressView=null;
+function showProgressEntry(button){
+ if(!progressView||!button||button===progressView.selected)return;
+ const choice=progressView.entries[Number(button.dataset.progressIndex)];
+ if(!choice)return;
+ if(progressView.selected)progressView.selected.setAttribute('aria-pressed','false');
+ button.setAttribute('aria-pressed','true');progressView.selected=button;
+ const {data:e,status}=choice;
+ const meta=[e.group,e.kind==='general'?'通用研究':e.kind,e.tier?'第 '+e.tier+' 阶':'',status].filter(Boolean).join(' · ');
+ html('progressDetail','<div class="progressHeading">'+progressIcon(e)+'<div><h3>'+esc(e.name)+'</h3><p>'+esc(meta)+'</p></div></div>'+
+  '<div class="progressSource">游戏原文</div><p class="progressDesc">'+esc(e.desc||'这项的游戏说明暂未收录。')+'</p>');
+ $('progressDetail').scrollTop=0;
+}
+function progressTab(tab){
+ if(!progressView)return;
+ if(progressView.tab===tab)return;
+ progressView.tab=tab;
+ const list=$('progressList'),{snapshot,catalog}=progressView;
+ const {entries,body}=progressSheet(snapshot,catalog,tab);
+ progressView.entries=entries;progressView.selected=null;
+ for(const b of $('progressTabs').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.progressTab===tab));
+ html('progressList',body);list.scrollTop=0;
+ const first=list.querySelector('[data-progress-index]');
+ if(first)showProgressEntry(first);
+ else html('progressDetail','<p class="progressEmpty">这部分还没有可查看的条目。</p>');
+}
+function openProgress(tab,decisionId){
+ const latest=decisionId===undefined;
+ const decision=latest?null:d.items.find(x=>x.id===decisionId);
+ const s=progressSnapshot(latest?d.progress?.current:decision?.progressRef);
+ if(!s||(!latest&&s.turn>decision.turn))return toast('这条决定暂时没有可查看的进度。');
+ // Keep the contents stable while the player reads, even when the live turn advances.
+ progressView={snapshot:s,catalog:d.progress.catalog||{}};
+ txt('progressTitle',latest?'最新进度':'决策时的进度');
+ txt('progressTurn','第 '+s.turn+' 回合');
+ txt('progressContext',latest?d.room.name||d.room.title:'T'+decision.turn+' · '+decision.title);
+ $('progressDialog').showModal();progressTab(tab);
+}
+$('progressDialog').addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.hidden=true},true);
+$('progressDialog').onclose=()=>{progressView=null};
+for(const type of ['pointerover','focusin','click']){
+ $('progressList').addEventListener(type,e=>{
+  if(type==='pointerover'&&e.pointerType!=='mouse')return;
+  showProgressEntry(e.target.closest('[data-progress-index]'));
+ });
+}
+
 function header(){
  const r=d.room,l=d.live,t=l.turn||d.chart.at(-1)?.turn||item()?.turn||'—',z=l.resources||{},p=d.chart.find(a=>a.turn===t)||{};
  const liveView=!!r.online&&!d.feedbackOnly&&!d.readOnly;
@@ -114,7 +257,7 @@ function header(){
  if(!liveView&&$('watchView').open){stopWatch();txt('watchStatus','本局已离线，实况已停止。');}
  txt('pageTitle',r.title);document.title=(d.feedbackOnly?'战局复盘 · ':'')+r.title+' · 第 '+t+' 回合';
  document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('chosen',b.dataset.go===page));
- html('bar','<div class="mission"><div class="turn">第 <b>'+esc(t)+'</b> 回合</div><div><strong>'+esc(r.goal)+'</strong><p>'+esc([r.name,r.world,r.stage].filter(Boolean).join(' · '))+'</p></div></div><div class="rich">'+
+ html('bar','<div class="mission"><div class="turn">第 <b>'+esc(t)+'</b> 回合</div><div><strong>'+esc(r.goal)+'</strong><p>'+esc([r.name,r.world,r.stage].filter(Boolean).join(' · '))+latestProgress()+'</p></div></div><div class="rich">'+
   metric('gold','黄金',z.gold?.stock??p.gold,z.gold?.income??p.gpt)+metric('mana','法力',z.mana?.stock??p.mana,z.mana?.income??p.mpt)+metric('imp','帝权',z.imperium?.stock??p.imp,z.imperium?.income??p.ipt)+metric('book','知识',z.knowledge??p.knowledge)+'</div>');
  let m=d.control.mode,on=!d.feedbackOnly&&m!=='free',g=!d.feedbackOnly&&newGuide();
  $('stop').classList.toggle('holding',on);$('stop').disabled=!r.online&&!on;
@@ -248,6 +391,7 @@ function rightPanel(x){
  if(!own||kind!=='guide')kind='ask';
  html('planHead','<span class="capname">'+icon(discuss?'chat':'compass')+'<strong class="label">'+(discuss?'本条讨论':own?'当前决策':'决策回顾')+'</strong></span>'+
  (discuss?act('discuss','0',icon('left')+'回到决定'):'<span class="lit '+(own&&d.control.mode!=='held'?'':'past')+'">'+esc(own?(d.control.mode==='held'||newGuide()?'等待确认':d.room.stage):x.result?'已核对结果':'待复核')+'</span>'));
+ html('planProgress',progressButtons(x));
  $('brief').hidden=discuss;$('discussion').hidden=!discuss;
  html('brief','<h1>'+esc(x.title)+'</h1><p class="action">'+esc(x.action)+'</p>'+
  (x.facts?.length?'<ul class="facts">'+x.facts.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'')+
@@ -348,7 +492,7 @@ function reviewLinks(){
  $('reviewLinks').hidden=page!=='live'||!cases.length;
  if($('reviewLinks').hidden)return;
  const selected=item()?.id;
- html('reviewLinks','<strong>'+(d.feedbackOnly?'关键回合':'关键回合')+'</strong><div>'+cases.map(x=>{
+ html('reviewLinks','<strong>'+(d.feedbackOnly?'关键回合':'复盘点 · '+cases.length)+'</strong><div>'+cases.map(x=>{
   const label=(x.shortTitle)||x.title.replace(/^(?:T\d+|第\s*\d+\s*回合)\s*[·｜：:、-]?\s*/i,'')||x.title;
   return '<button data-jump="'+esc(x.id)+'" title="'+esc(x.title)+'" aria-pressed="'+(x.id===selected)+'"><b>T'+esc(x.turn)+'</b><span>'+esc(label)+'</span>'+
    (reviewed.has(x.id)?'<em aria-label="已留言">'+icon('check')+'</em>':'')+'</button>';
@@ -370,9 +514,11 @@ function draw(){
 async function refresh(){
  if(checking)return;checking=true;
  try{
-  const response=await fetch('/state',{cache:'no-store',signal:AbortSignal.timeout(6500)});
+  const headers=d?.progress&&d.progressTag?{'X-AoW4-Progress':d.progressTag}:{};
+  const response=await fetch('/state',{headers,cache:'no-store',signal:AbortSignal.timeout(6500)});
   if(!response.ok)throw new Error('offline');
   let s=await response.json();
+  if(s.progressUnchanged===true&&d?.progressTag&&s.progressTag===d.progressTag)s.progress=d.progress;
   if(d&&d.room.current!==s.room.current&&!focus){
    if($('message').value||frozen||discuss)focus=d.room.current;
    else{kind='ask';pins=[];frozen='';marking=false}
@@ -586,7 +732,7 @@ function drawArchive(){
  const cases=reviewCases();
  if(!cases.length)reviewOnly=false;
  $('onlyReview').hidden=!cases.length;
- if(d.feedbackOnly)txt('onlyReview','只看重点');
+ txt('onlyReview',d.feedbackOnly?'只看重点':'复盘点 · '+cases.length);
  $('onlyReview').setAttribute('aria-pressed',String(reviewOnly));
  const matches=(reviewOnly?cases:ordered()).filter(x=>(!filter||x.tag===filter)&&(!query||[x.title,x.why,x.action,x.question,x.result,x.shortTitle,'T'+x.turn,...(x.facts||[])].join(' ').toLowerCase().includes(query.toLowerCase())));
  const left=matches.filter(x=>!reviewed.has(x.id)),pending=left.filter(asksPlayer);
@@ -599,7 +745,7 @@ function drawArchive(){
  txt('onlyNew','只看未评 · '+left.length);
  $('onlyNew').setAttribute('aria-pressed',String(unreviewedOnly));
  const empty=pendingOnly?'当前筛选范围内没有待答问题。关闭「只看待答」可查看其他决定。':matches.length?'这些决定你都已留言。关闭「只看未评」可查看全部。':'没有匹配的记录，请换一个关键词。';
- html('entries',cards.length?cards.map(x=>act('jump',x.id,thumb(x)+'<span class="entrytext"><small>'+(pendingAnswer(x)?'<em class="answerTag">请你回答</em>':'')+esc(x.tag)+' · '+(x.result?'结果已核对':'结果待复核')+'</small><b>'+esc(x.title)+'</b><span>'+esc(pendingAnswer(x)?x.question:x.result||x.action)+'</span></span>','entry')).join(''):'<p class="loading">'+empty+'</p>');
+ html('entries',cards.length?cards.map(x=>progressCard(x,thumb(x)+'<span class="entrytext"><small>'+(pendingAnswer(x)?'<em class="answerTag">请你回答</em>':'')+esc(x.tag)+' · '+(x.result?'结果已核对':'结果待复核')+'</small><b>'+esc(x.title)+'</b><span>'+esc(pendingAnswer(x)?x.question:x.result||x.action)+'</span></span>')).join(''):'<p class="loading">'+empty+'</p>');
 }
 function archive(){
  const tags=['',...new Set(ordered().map(x=>x.tag).filter(Boolean))];
@@ -686,6 +832,7 @@ $('submit').onclick=()=>message();
 $('showChat').onclick=()=>flipDiscussion(!discuss);
 $('zoom').onclose=()=>{if(!$('largePin').hidden)marking=false;paintMarks();if(page==='live')showImage(item())};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){
+ if($('progressDialog').open)return;
  toggleMenu(false);
  if(marking&&(!$('zoom').open||!$('largePin').hidden))doneMark();
 }});
@@ -695,6 +842,8 @@ document.addEventListener('click',async e=>{
  if(!b||!d)return;
  const ds=b.dataset;
  if(ds.close){$(ds.close).close();return}
+ if(ds.progress)return openProgress(ds.progress,ds.progressId);
+ if(ds.progressTab)return progressTab(ds.progressTab);
  if(ds.discussMore)return followUp(ds.discussMore);
  if(ds.history)return followUp(ds.history,true);
  if(ds.nextUnread)return nextUnread();

@@ -71,6 +71,44 @@ python -B -X utf8 "$desk/play.py" --shot observe
 - 收到 `desk_hold` 或 `desk_unavailable` 时先重新读取收件箱和游戏状态。停点作用于接入的点击、按键和回合提交入口，已发出的动作无法撤回。复合操作可能只完成一部分。关闭网页、写入日志失败或重启程序都不构成重发命令的理由。
 - 收尾时处理完指导及停点，设置 `online:false`，从游戏主菜单执行 `play.py close` 并核对恢复结果。如进程已经退出而仍有待恢复配置，按 Bridge 指南执行 `play.py restore`。最后运行 `launcher.py stop`。
 
+## 魔典、附魔与帝权
+
+顶栏打开最近一次记录。决策标题上方和决策簿卡片下方的入口打开那条决定发布时的进度。同一回合内发生的两次变化可以分别保存。鼠标悬停、键盘聚焦或触摸条目，即可查看对应的说明。决策簿的「只看待答」筛选尚未留言的问题，发布决定时可用 `needsAnswer` 明确指定是否需要反馈。
+
+进度由主控提供。以下条目和说明均为虚构示例，沿用上面的 `demo`。先登记进度，再用**新编号**发布决定。旧决定不会补上后来的数据。
+
+```powershell
+@'
+{
+  "op":"progress",
+  "catalog":{
+    "book":{"name":"纸舟魔典","kind":"魔典","tier":1,"desc":"示例魔典。"},
+    "sail":{"name":"纸帆术","kind":"单位附魔","group":"纸舟魔典","desc":"为纸舟加一面帆。"},
+    "ink":{"name":"浮墨术","kind":"战术法术","group":"纸舟魔典","desc":"在河面留下标记。"},
+    "dock":{"name":"书港","kind":"帝国技能","desc":"允许修建书港。"},
+    "post":{"name":"纸鸢驿站","kind":"帝国技能","desc":"向河岸传递消息。"}
+  },
+  "snapshot":{
+    "turn":2,
+    "tomes":[{"id":"book","status":"selected","research":["sail"],"researching":"ink"}],
+    "active":[],
+    "empire":{"picked":["dock"],"available":["post"]}
+  }
+}
+'@ | python -B -X utf8 "$desk/operator_room.py" demo
+'{"op":"publish","focus":true,"data":{"id":"dock","turn":2,"title":"先派纸舟探路","action":"前往书港","why":"先确认河道是否通畅"}}' | python -B -X utf8 "$desk/operator_room.py" demo
+'{"op":"progress","patch":{"turn":3,"active":{"add":["sail"]},"empire":{"picked":{"add":["post"]}}}}' | python -B -X utf8 "$desk/operator_room.py" demo
+'{"op":"progress-get"}' | python -B -X utf8 "$desk/operator_room.py" demo
+python -B -X utf8 "$desk/launcher.py" open demo
+```
+
+第 2 回合决定里，纸帆术研究完成，附魔数仍为 0，纸鸢驿站已解锁未选。顶栏第 3 回合记录里，附魔数为 1，驿站已选。关闭演示用 `python -B -X utf8 "$desk/launcher.py" stop demo`。
+
+- `catalog` 以唯一 ID 索引显示名和说明。实际使用时将本地游戏原文作为纯文本填入 `desc`。目录跨记录共用，改说明会同步影响旧卡片。需要保留原文本时给新版条目分配新 ID。
+- `tomes[].status` 为 `selected` 或 `completed`。`research` 列出已研究条目，`researching` 为正在研究的条目。通用与文化研究可用保留 ID `general` 单独分组，不计入魔典数量。`active` 只记录实际生效的项目。中文 `kind` 中的「附魔」「种族」「世界」等字样决定分组。`empire.picked` 为已选，`available` 为已解锁未选。可在 `notes` 字符串数组里标注有待核实的数据。
+- `snapshot` 整体替换进度。`patch` 按魔典 ID 更新，研究、附魔和帝权列表可传完整数组或 `add`、`remove` 增量。先读 `progress-get`，再把返回的 `current` 作为顶层 `base` 提交，可拒绝过时的更新。也可在首次 `publish` 的顶层 `progress` 对象中附上 `patch`，与决定同时提交。补写结果不会改变原进度。
+- 也可将 `catalog` 与 `snapshot` 对象分别存为战局目录里的 `progress/catalog.json`、`progress/snapshot.json`，用 `{"op":"progress"}` 导入。可选图标存为 `progress/icons/<标识>.png`，将不含扩展名的标识填入条目的 `icon`。标识只用英文字母、数字、连字符和下划线。未提供图标时显示文字徽记。这些文件留在本地数据目录，发布时不要打包。
+
 ## 可选视频
 
 在当前 Python 环境安装带编码器的 PyAV。Windows x64 上测试过 Python 3.12、PyAV 15.1 和 Pillow 13。浏览器需支持 Media Source Extensions 和 H.264，例如近期版 Edge 或 Chrome。

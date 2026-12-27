@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse
 import sys
 import json
+import progress
 from ledger import (encode, init, transaction, get, put, pending, summary, readitem, now,
                     event, respond, publish, hold, rows, ident)
 
@@ -13,7 +14,9 @@ def handle(run,p):
         init(run)
         (run/'desk'/'enabled').touch(exist_ok=True)
         return {'ready':True}
-    with transaction(run) as c:
+    with transaction(run,op not in ('snapshot','progress-get','list','get','audit')) as c:
+        if op=='progress':return progress.apply(c,run,p)
+        if op=='progress-get':return progress.current(c)
         if op=='snapshot':return summary(c)
         if op=='inbox':
             put(c,'check',now())
@@ -48,9 +51,17 @@ def handle(run,p):
             return [publish(c,run,x)['id'] for x in src]
         if op in ('publish','update'):
             item=p['data']
+            if 'progress' in p:
+                if op!='publish' or c.execute('SELECT 1 FROM items WHERE id=?',(ident(item['id']),)).fetchone():
+                    raise ValueError('同步更新进度只能用于新决策')
+                progress.apply(c,run,p['progress'])
             if op=='update':item={**readitem(c,'items',item['id']),**item}
             res=publish(c,run,item,p.get('focus',False))
-            return {'turn':res['turn'],'id':res['id'],'revision':res['revision']}
+            if 'progress' in p and not res.get('progressRef'):
+                raise ValueError('同步发布的进度不能晚于决定回合')
+            out={'turn':res['turn'],'id':res['id'],'revision':res['revision']}
+            if res.get('progressRef'):out['progressRef']=res['progressRef']
+            return out
         raise ValueError('unknown operation')
 
 if __name__=='__main__':

@@ -239,7 +239,16 @@ def publish(c,run,item,focus=False):
         if fid: imagepath(run,fid)
     previous=c.execute('SELECT body FROM items WHERE id=?',(key,)).fetchone()
     old=json.loads(previous[0]) if previous else {}
-    data={k:v for k,v in item.items() if k not in ('ts','revision','updated')}
+    data={k:v for k,v in item.items() if k not in ('ts','revision','updated','progressRef')}
+    # A decision is linked once, by the operator's first successful publish.
+    # A correction, result, replayed import or legacy edit cannot move its snapshot.
+    if previous:
+        ref=old.get('progressRef')
+    else:
+        from progress import reference
+        ref=reference(c,item['turn'])
+    if ref:
+        data['progressRef']=ref
     record=dict(data,ts=old.get('ts',now()),revision=old.get('revision',0)+1,updated=now())
     if old and all(old.get(k)==v for k,v in data.items()) and old.keys()==record.keys():
         record=old
@@ -267,10 +276,13 @@ def respond(c,id,status,words,frame='',run=None):
 def pending(c):
     return [m for m in rows(c,'messages') if m['status'] in ('new','seen','accepted')]
 
-def summary(c):
+def summary(c,progress_cache=None):
+    from progress import state
+    items=rows(c,'items')
     return dict(room=get(c,'room'),control=get(c,'control'),crew=get(c,'crew',[]),
-       goals=get(c,'goals',[]),claims=get(c,'claims',[]),items=rows(c,'items'),messages=rows(c,'messages'),
+       goals=get(c,'goals',[]),claims=get(c,'claims',[]),items=items,messages=rows(c,'messages'),
        lastInput=get(c,'last_input'),lastCheck=get(c,'check'),
        events=[dict(ts=ts,kind=k,body=json.loads(b)) for ts,k,b in c.execute(
          "SELECT ts,kind,body FROM log WHERE kind IN ('control','blocked','focus','reply') ORDER BY seq DESC LIMIT 25")],
-       seq=c.execute('SELECT coalesce(MAX(seq),0) FROM log').fetchone()[0])
+       seq=c.execute('SELECT coalesce(MAX(seq),0) FROM log').fetchone()[0],
+       **state(c,items,progress_cache))

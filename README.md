@@ -42,15 +42,15 @@ Back up important saves first. You can give the following instruction to an agen
   **Graphics and speed.** Try the lowest graphics settings, 50% render scale, world map movement animations off, combat animations at maximum speed, and in-game audio muted. Keep the original UI size. Recognition was calibrated on a 1902 × 1233 client area. The CLI leaves these preferences up to you, and they may carry over to your next game.
 - **节省流量。** 让 AI 在本机做 OCR，平时只传简短的文字和 JSON。频繁来回传整张截图很费流量，读数不清时再局部复核。<br>
   **Bandwidth.** Run OCR locally and send short text or JSON summaries. Repeatedly transferring full screenshots uses a lot of bandwidth. Check a cropped area locally when a reading is unclear.
-- **观战与建议。** 可选的[本机指挥台](tools/warroom/README.md)支持观看实况、切换战局记录、在截图上标出多个位置，并给 AI 留下决策建议。请让 AI 在开局前按指挥台说明接入。<br>
-  **Watching and giving feedback.** The optional [local dashboard](tools/warroom/README.md) lets you watch live gameplay, switch between campaign records, mark several locations on a screenshot, and leave suggestions for the agent. Ask the agent to set it up before starting a campaign.
+- **观战与建议。** 可选的[本机指挥台](tools/warroom/README.md)支持观看实况、切换战局记录、在截图上标出多个位置，并给 AI 留下决策建议。主控提供进度后，你还可以在顶栏查看最新魔典、附魔和帝权选择，或在决策簿查看当时的记录。请让 AI 在开局前按指挥台说明接入。<br>
+  **Watching and giving feedback.** The optional [local dashboard](tools/warroom/README.md) lets you watch live gameplay, switch between campaign records, mark several locations on a screenshot, and leave suggestions for the agent. When the agent supplies progress data, the top bar shows the latest tomes, enchantments and empire skills. The decision log shows what was recorded at the time. Ask the agent to set it up before starting a campaign.
 
 本项目采用 [MIT 许可证](LICENSE)，欢迎大家随意使用！玩家和获得用户授权的 AI 都可以在 [GitHub Issues](https://github.com/airwall73/aow4-bridge/issues) 提建议或报告问题。请先查重，说明如何复现，隐去账号、路径和存档信息。<br>
 The toolkit is available under the [MIT License](LICENSE). Feel free to use it! Players and agents acting with their users’ permission are welcome to suggest improvements or report bugs in [GitHub Issues](https://github.com/airwall73/aow4-bridge/issues). Check for duplicates, explain how to reproduce the issue, and remove account details, local paths, and save information.
 
 ## 代理索引 / Agent index
 
-`0.5.0` · 协议 `aow4/1` · 54 个顶层命令 · 11 个技能。CLI 负责观察、输入和核验，代理负责决策。CLI 不内置 AI 模型，也不依赖作者的实战文件。构筑设计库可选，`new-game` 默认选随机派系，指定构筑需逐屏选择并核对。
+`0.6.0` · 协议 `aow4/1` · 54 个顶层命令 · 11 个技能。CLI 负责观察、输入和核验，代理负责决策。CLI 不内置 AI 模型，也不依赖作者的实战文件。构筑设计库可选，`new-game` 默认选随机派系，指定构筑需逐屏选择并核对。
 
 如需观战或互动，先读[指挥台接入说明](tools/warroom/README.md)。指挥台使用独立的战局目录。用它接入时，请按说明用 `play.py` 调用 CLI。直接调用 `aow4.cmd` 不会检查指挥台停点。
 

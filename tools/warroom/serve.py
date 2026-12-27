@@ -19,6 +19,7 @@ import threading
 from ledger import (getpath,transaction,summary,put,get,submit,now,encode,imagepath,readitem)
 from launcher import (BRIDGE,registry_name,ROOT,FEEDBACK_PORT,DEFAULT_PORT,ARCHIVE_PORT,current_run,room_links,DeskError,slot_run)
 from trends import collect
+import progress
 
 HERE=Path(__file__).resolve().parent
 if (BRIDGE/"pydeps").is_dir():
@@ -107,6 +108,7 @@ class Feed:
         self.live={}
         self.chart=[]
         self.stale=False
+        self.progress_cache={}
     def get(self):
         with self.lock:
             if time.monotonic()-self.last>1.65:
@@ -118,7 +120,7 @@ class Feed:
                     self.stale=True
                 self.last=time.monotonic()
             with transaction(self.run,False) as c:
-                doc=summary(c)
+                doc=summary(c,self.progress_cache)
             return {**doc,'live':self.live,'chart':self.chart,'uncertain':self.stale,'meter':meter(self.run),'at':now(),
                     'features':{'followup':True,'messageFollowup':True,'multiPin':True}}
 
@@ -222,6 +224,11 @@ class Handler(BaseHTTPRequestHandler):
                 if ((binding or self.headers.get('Sec-Fetch-Mode') in ('cors','same-origin'))
                         and binding!=[self.server.binding]):return self.changed()
                 result=self.server.feed.get()
+                tag=result.get('progressTag')
+                if (tag and binding==[self.server.binding] and
+                        self.headers.get_all('X-AoW4-Progress')==[tag]):
+                    result.pop('progress',None)
+                    result['progressUnchanged']=True
                 result['readOnly']=self.server.read_only
                 result['feedbackOnly']=self.server.feedback_only
                 if self.server.read_only or self.server.feedback_only:
@@ -235,6 +242,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self.j({'rooms':room_links(self.server.run,self.server.server_port)})
                 except DeskError:
                     return self.j({'error':'暂时无法核实战局入口'},503)
+            icon=re.fullmatch(r'/r/([a-f0-9]{32})/icon/([A-Za-z0-9_-]{1,128})',k)
+            if icon:
+                if icon[1]!=self.server.binding:return self.changed()
+                with transaction(self.server.run,False) as c:
+                    if get(c,'local_id')!=self.server.identifier:return self.changed()
+                    data=progress.icon(c,self.server.run,icon[2])
+                return self.give(200,data,'image/png',True)
             movie=re.fullmatch(r'/r/([a-f0-9]{32})/video/(smooth|light|fast)',k)
             if movie:
                 return self.stream_movie(*movie.groups())
