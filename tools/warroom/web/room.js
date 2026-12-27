@@ -43,6 +43,70 @@ function metric(i,label,value,income){
  let a=Number.isFinite(income)?'<em class="'+(income<0?'neg':'')+'">'+(income>0?'+':'')+income+'</em>':'';
  return '<span class="metric" title="'+label+(i==='book'?'每回合收入':'库存与每回合净变化')+'"><span style="display:flex;color:'+colors[i]+'">'+icon(i)+'</span><small>'+label+'</small><b>'+esc(value??'—')+'</b>'+a+'</span>';
 }
+// A player's outgoing message is the operator's pending work, never an incoming reply.
+// Reply indices in the append-only ledger are also the indices used for follow-ups.
+const hasAnswer=r=>!!(String(r.body??'').trim()||r.frame);
+const answered=m=>m.replies.some(hasAnswer);
+const waitingForOperator=m=>['new','accepted','seen'].includes(m.status);
+const answerKey=(m,i)=>m.id+'.'+i+'.'+m.replies[i].ts;
+const readHere=new Set();
+function alreadyRead(key){
+ if(readHere.has(key))return true;
+ try{return localStorage.getItem('reply-read:'+key)==='1'}catch{return false}
+}
+function markRead(key){
+ readHere.add(key);
+ try{localStorage.setItem('reply-read:'+key,'1')}catch{}
+}
+function unreadKeys(){
+ const ids=new Set();
+ for(const m of d.messages)m.replies.forEach((r,i)=>{
+  if(hasAnswer(r)&&!alreadyRead(answerKey(m,i)))ids.add(answerKey(m,i));
+ });
+ return ids;
+}
+function inboxBadge(unread=unreadKeys()){
+ const count=unread.size,button=$('inbox');
+ $('badge').hidden=!count;txt('badge',count);
+ button.querySelector('span').textContent=count?'回复':'留言';
+ button.title=count?'查看 '+count+' 条未读回复':'留言与答复，暂无未读回复';
+ button.setAttribute('aria-label',button.title);
+ const next=$('nextUnread');
+ if(next){next.hidden=!count;next.textContent='下一条未读 · '+count}
+ for(const e of document.querySelectorAll('[data-answer-key]')){
+  e.classList.toggle('unreadAnswer',unread.has(e.dataset.answerKey));
+ }
+}
+function nextUnread(){
+ const e=document.querySelector('.messages .unreadAnswer');
+ if(e){const p=e.querySelector('p');(p?.clientHeight?p:e).scrollIntoView({block:p?.clientHeight>window.innerHeight*.6?'start':'center'})}
+}
+// A hidden tab, another filter or a modal covering the reply cannot clear the badge.
+// Check the actual text in the viewport, including clipping by the discussion column.
+let visibleReplies=new Set();
+function checkRead(){
+ const now=new Set();
+ if(d&&!document.hidden&&!$('badge').hidden&&(page==='messages'||(page==='live'&&discuss))){
+  let changed=false;
+  const panel=page==='messages'?$('secondary'):$('discussion');
+  for(const e of panel.querySelectorAll('.unreadAnswer')){
+   const p=e.querySelector('p'),target=p?.clientHeight?p:e;
+   const b=target.getBoundingClientRect(),a=panel.getBoundingClientRect();
+   const top=Math.max(b.top,a.top,0),bottom=Math.min(b.bottom,a.bottom,window.innerHeight);
+   if(bottom-top<Math.min(44,b.height*.9)||!b.height)continue;
+   if(!target.contains(document.elementFromPoint(b.left+b.width/2,(top+bottom)/2)))continue;
+   const key=e.dataset.answerKey;
+   if(visibleReplies.has(key)){markRead(key);changed=true}
+   else now.add(key);
+  }
+  if(changed)inboxBadge();
+ }
+ visibleReplies=now;
+}
+setInterval(checkRead,500);
+document.addEventListener('visibilitychange',()=>{visibleReplies.clear()});
+window.addEventListener('storage',()=>{if(d)inboxBadge()});
+
 function header(){
  const r=d.room,l=d.live,t=l.turn||d.chart.at(-1)?.turn||item()?.turn||'—',z=l.resources||{},p=d.chart.find(a=>a.turn===t)||{};
  const liveView=!!r.online&&!d.feedbackOnly&&!d.readOnly;
@@ -55,8 +119,7 @@ function header(){
  let m=d.control.mode,on=!d.feedbackOnly&&m!=='free',g=!d.feedbackOnly&&newGuide();
  $('stop').classList.toggle('holding',on);$('stop').disabled=!r.online&&!on;
  html('stop',icon(on?'play':'pause')+'<span>'+(r.online||on?controlNames[m]:'复盘模式')+'</span>'+icon('down'));
- let unseen=d.messages.filter(a=>a.status==='new'||(a.replies.at(-1)?.ts||0)>Number(localStorage.getItem('read')||0)).length;
- $('badge').hidden=!unseen;txt('badge',unseen);
+ inboxBadge();
  let note=error?'本机连接中断，保留最后一次读数。恢复连接后再提交。':g?'有新指导待确认，后续下令已受保护。 '+act('go','messages','打开留言'):'';
  if(on)note+=(note?'　':'')+({now:'暂停已登记，后续点击和按键将被拦截。',battle:'已预约在下一次战斗预览、选择自动或手动前停下。',turn:'已预约在下次提交战略回合前停下。',held:'已拦截下一次下令。'}[m])+act('hold','free','解除停点');
  if(!note&&focus&&focus!==r.current)note='正在回看第 '+item().turn+' 回合，顶部资源始终显示'+(d.feedbackOnly?'该局最后记录。':'最新战局。')+act('go','live',r.online?'返回当前决定':'返回终局');
@@ -130,7 +193,17 @@ function showImage(x){
 }
 
 
-let reviewed=new Set(),unreviewedOnly=false,reviewOnly=false;
+let reviewed=new Set(),unreviewedOnly=false,reviewOnly=false,pendingOnly=false;
+function asksPlayer(x){
+ if(d.readOnly||!String(x.question||'').trim())return false;
+ if(typeof x.needsAnswer==='boolean')return x.needsAnswer;
+ const ids=d.room.reviewIds;
+ return isNow(x)||(!Array.isArray(ids)||ids.includes(x.id));
+}
+const pendingAnswer=x=>asksPlayer(x)&&!reviewed.has(x.id);
+function questionLabel(x){
+ return !asksPlayer(x)?'复盘思路':pendingAnswer(x)?'请你回答':'你已留言';
+}
 function countsAsReview(m){
  // A declined suggestion is still feedback. Ignore only explicitly withdrawn misclicks.
  if(m.withdrawn===true||m.status==='withdrawn')return false;
@@ -143,10 +216,10 @@ function thumb(x){
  return '<span class="thumb">'+(x.frame?'<img loading="lazy" src="'+viewUrl(x.frame,'small')+'" alt="">':'')+'<b>第 '+x.turn+' 回合</b>'+checked+'</span>';
 }
 function thread(m,wide=false){
- let replies=m.replies.map((r,i)=>'<div class="answer"><div class="row"><b>主控 · '+statusNames[r.status]+'</b><time>'+clock(r.ts)+'</time></div><p>'+esc(r.body)+'</p>'+(r.frame?act('reply',r.frame,'查看结果画面'):'')+(d.features?.followup?act('discuss-more',m.id+'.'+i,'继续聊','continueThread'):'')+'</div>').join('');
+ let replies=m.replies.map((r,i)=>!hasAnswer(r)?'':'<div class="answer" data-answer-key="'+esc(answerKey(m,i))+'"><div class="row"><b>主控 · '+statusNames[r.status]+'</b><time>'+clock(r.ts)+'</time></div><p>'+esc(r.body)+'</p>'+(r.frame?act('reply',r.frame,'查看结果画面'):'')+(d.features?.followup?act('discuss-more',m.id+'.'+i,'继续聊','continueThread'):'')+'</div>').join('');
  const own=m.id+'.message';
- const more=d.features?.messageFollowup&&(!m.replies.length||followDraft(own))?
-  act('discuss-more',own,m.replies.length?'继续补充草稿':'继续聊','continueThread'):'';
+ const more=d.features?.messageFollowup&&(!answered(m)||followDraft(own))?
+  act('discuss-more',own,answered(m)?'继续补充草稿':'继续聊','continueThread'):'';
  const quote=m.replyTo?'<div class="said"><span>'+(m.replySource==='message'?'接着你的留言':'接着主控的答复')+'</span><p>'+esc(m.quote||'已查看')+'</p>'+act('history',m.id,'查看对话')+'</div>':'';
  const count=pointsOf(m).length;
  const image=m.frame?act('viewmsg',m.id,icon(count?'pin':'expand')+(count?'查看标记 A'+(count>1?'–'+alphabet[count-1]:''):'查看当时画面')):'';
@@ -181,9 +254,10 @@ function rightPanel(x){
  '<div class="minor">'+icon('compass')+(own?'我的判断':'判断依据')+'</div><p class="copy">'+esc(x.why)+'</p>'+
  (x.result?'<div class="minor green">'+icon('check')+'实际结果</div><p class="copy">'+esc(x.result)+'</p>':'')+
  (x.alternative||x.refs?.length?'<details><summary>'+[x.alternative?'另一种打法':'',x.refs?.length?'原始依据':''].filter(Boolean).join('与')+'</summary><p>'+esc(x.alternative)+'</p><p class="faint">'+esc(x.refs?.join('　'))+'</p></details>':'')+
- (x.question?'<div class="question"><small>想听你的判断</small>'+esc(x.question)+(own&&x.options?.length?choiceButtons(x):'')+'</div>':''));
+ (String(x.question||'').trim()?'<div class="question"><small>'+questionLabel(x)+'</small>'+esc(x.question)+(own&&x.options?.length?choiceButtons(x):'')+'</div>':''));
  choiceLock();
  if(discuss)html('discussion','<h3>'+esc(x.title)+'</h3>'+(messages.length?messages.map(m=>thread(m)).join(''):'<div class="loading">这里还没有留言<br>提问、建议和我的回复都会留在这条决定下。</div>'));
+ if(discuss)inboxBadge();
  html('showChat',icon(discuss?'compass':'chat')+(discuss?'回到决定':'讨论 '+messages.length));
  html('kinds',own?['ask','guide'].map(k=>act('kind',k,kindNames[k],kind===k?'chosen':'')).join(''):'<label for="message">留言</label>');
  $('message').placeholder=kind==='guide'?'告诉我接下来该怎么做…':'写下你的问题、建议或想法…';
@@ -303,7 +377,7 @@ async function refresh(){
    if($('message').value||frozen||discuss)focus=d.room.current;
    else{kind='ask';pins=[];frozen='';marking=false}
   }
-  if(d&&s.seq!==lastAgentSeq&&s.events.some(e=>e.kind==='reply'&&e.ts>d.at))toast('主控有新回复，请查看留言');
+  if(d&&s.seq!==lastAgentSeq&&s.events.some(e=>e.kind==='reply'&&hasAnswer(e.body||{})&&e.ts>d.at))toast('主控有新回复，请查看留言');
   if(!d&&s.items.some(x=>x.id===reviewHash()))focus=reviewHash();
   const initial=!d;
   d=s;if(initial)restoreDraft();
@@ -428,7 +502,7 @@ function navigate(p,ref='',fid=''){
  syncReviewLink(p==='live'?ref:'');
  preserve();resetScene();focus=ref;page=p;
  $('message').value='';
- if(p==='messages')localStorage.setItem('read',d.at);
+ visibleReplies.clear();
  if(p==='live'){
    restoreDraft();
    if(fid&&frozen!==fid){frozen=fid;pins=[]}
@@ -515,21 +589,27 @@ function drawArchive(){
  if(d.feedbackOnly)txt('onlyReview','只看重点');
  $('onlyReview').setAttribute('aria-pressed',String(reviewOnly));
  const matches=(reviewOnly?cases:ordered()).filter(x=>(!filter||x.tag===filter)&&(!query||[x.title,x.why,x.action,x.question,x.result,x.shortTitle,'T'+x.turn,...(x.facts||[])].join(' ').toLowerCase().includes(query.toLowerCase())));
- const left=matches.filter(x=>!reviewed.has(x.id)),cards=unreviewedOnly?left:matches;
+ const left=matches.filter(x=>!reviewed.has(x.id)),pending=left.filter(asksPlayer);
+ if(d.readOnly)pendingOnly=false;
+ const cards=pendingOnly?pending:unreviewedOnly?left:matches;
+ $('onlyPending').hidden=!!d.readOnly;
+ txt('onlyPending','只看待答 · '+pending.length);
+ $('onlyPending').setAttribute('aria-pressed',String(pendingOnly));
  txt('reviewCount','已留言 '+(matches.length-left.length)+' / '+matches.length);
  txt('onlyNew','只看未评 · '+left.length);
  $('onlyNew').setAttribute('aria-pressed',String(unreviewedOnly));
- const empty=matches.length?'这些决定你都已留言。关闭「只看未评」可查看全部。':'没有匹配的记录，请换一个关键词。';
- html('entries',cards.length?cards.map(x=>act('jump',x.id,thumb(x)+'<span class="entrytext"><small>'+esc(x.tag)+' · '+(x.result?'结果已核对':'结果待复核')+'</small><b>'+esc(x.title)+'</b><span>'+esc(x.result||x.action)+'</span></span>','entry')).join(''):'<p class="loading">'+empty+'</p>');
+ const empty=pendingOnly?'当前筛选范围内没有待答问题。关闭「只看待答」可查看其他决定。':matches.length?'这些决定你都已留言。关闭「只看未评」可查看全部。':'没有匹配的记录，请换一个关键词。';
+ html('entries',cards.length?cards.map(x=>act('jump',x.id,thumb(x)+'<span class="entrytext"><small>'+(pendingAnswer(x)?'<em class="answerTag">请你回答</em>':'')+esc(x.tag)+' · '+(x.result?'结果已核对':'结果待复核')+'</small><b>'+esc(x.title)+'</b><span>'+esc(pendingAnswer(x)?x.question:x.result||x.action)+'</span></span>','entry')).join(''):'<p class="loading">'+empty+'</p>');
 }
 function archive(){
  const tags=['',...new Set(ordered().map(x=>x.tag).filter(Boolean))];
  if(!tags.includes(filter))filter='';
  if(!$('entries')){
-   html('secondary','<div class="row sectitle"><div><h2>决策簿</h2><p>绿色对勾表示你已在这条决定下留言。</p></div><input id="search" aria-label="搜索决定" placeholder="搜索回合、单位、地点…" value="'+esc(query)+'"></div>'+
-    '<div class="archiveTools"><div id="filters"></div><div class="reviewTools">'+icon('check')+'<span id="reviewCount"></span><button id="onlyReview" aria-pressed="false" hidden>只看重点</button><button id="onlyNew" aria-pressed="false"></button></div></div><div id="entries"></div>');
+   html('secondary','<div class="row sectitle"><div><h2>决策簿</h2><p>'+(d.readOnly?'只读回看。':'金色「请你回答」标出待答问题。')+'绿色对勾表示已留言。</p></div><input id="search" aria-label="搜索决定" placeholder="搜索回合、单位、地点…" value="'+esc(query)+'"></div>'+
+    '<div class="archiveTools"><div id="filters"></div><div class="reviewTools">'+icon('check')+'<span id="reviewCount"></span><button id="onlyReview" aria-pressed="false" hidden>只看重点</button><button id="onlyPending" aria-pressed="false" hidden></button><button id="onlyNew" aria-pressed="false"></button></div></div><div id="entries"></div>');
    $('search').oninput=e=>{query=e.target.value.trim();drawArchive()};
-   $('onlyNew').onclick=()=>{unreviewedOnly=!unreviewedOnly;drawArchive()};
+   $('onlyNew').onclick=()=>{unreviewedOnly=!unreviewedOnly;pendingOnly=false;drawArchive()};
+   $('onlyPending').onclick=()=>{pendingOnly=!pendingOnly;unreviewedOnly=false;drawArchive()};
    $('onlyReview').onclick=()=>{reviewOnly=!reviewOnly;drawArchive()};
  }
  html('filters',tags.map(t=>act('filter',t,esc(t||'全部'),filter===t?'chosen':'')).join(''));
@@ -540,8 +620,17 @@ function secondary(){
  if(page==='chart')return chart();
  if(page==='team')return team();
  if(page==='messages'){
-  const feed=[...d.messages].reverse().filter(m=>messageFilter==='all'||(messageFilter==='pending'?['new','accepted','seen'].includes(m.status):!!m.replies.length));
-  html('secondary','<div class="row sectitle"><div><h2>留言与答复</h2><p>逐条对应当时的决定和画面。已保存与主控已查看分开记录。</p></div><div class="switch">'+[['all','全部'],['pending','待处理'],['replied','有回复']].map(([v,s])=>act('bucket',v,s,v===messageFilter?'chosen':'')).join('')+'</div></div><div class="messages">'+(feed.length?feed.map(m=>thread(m,true)).join(''):'<div class="loading">这里还没有符合条件的留言。'+act('go','live','查看最新决定')+'</div>')+'</div>');
+  const all=[...d.messages].reverse(),pending=all.filter(waitingForOperator);
+  const lastReply=m=>m.replies.filter(hasAnswer).at(-1)?.ts||0;
+  const replied=all.filter(answered).sort((a,b)=>lastReply(b)-lastReply(a));
+  const feed=messageFilter==='pending'?pending:messageFilter==='replied'?replied:all;
+  const tabs=[['all','全部',all.length],['pending','待主控处理',pending.length],['replied','有回复',replied.length]];
+  const empty=messageFilter==='replied'?'还没有收到回复。主控回复后，右上角会提醒你。':messageFilter==='pending'?'没有待主控处理的留言。':'这里还没有留言。';
+  html('secondary','<div class="row sectitle"><div><h2>留言与答复</h2><p>右上角只提醒未读回复。答复正文出现在屏幕上后，提醒会自动消除。</p></div>'+
+   '<div class="row inboxFilters"><button id="nextUnread" data-next-unread="1" hidden></button><div class="switch">'+
+   tabs.map(([v,s,n])=>act('bucket',v,s+' '+n,v===messageFilter?'chosen':'')).join('')+'</div></div></div><div class="messages">'+
+   (feed.length?feed.map(m=>thread(m,true)).join(''):'<div class="loading">'+empty+'</div>')+'</div>');
+  inboxBadge();
  }
 }
 
@@ -608,6 +697,14 @@ document.addEventListener('click',async e=>{
  if(ds.close){$(ds.close).close();return}
  if(ds.discussMore)return followUp(ds.discussMore);
  if(ds.history)return followUp(ds.history,true);
+ if(ds.nextUnread)return nextUnread();
+ if(ds.go==='messages'){
+  const showAnswers=b.id==='inbox'&&unreadKeys().size>0;
+  messageFilter=showAnswers?'replied':'all';
+  navigate('messages');
+  if(showAnswers)nextUnread();
+  return;
+ }
  if(ds.go)return navigate(ds.go);
  if(ds.jump)return navigate('live',ds.jump);
  if(ds.slide)return $('trail').scrollBy({left:Number(ds.slide)*$('trail').clientWidth*.72,behavior:'smooth'});
@@ -649,7 +746,7 @@ document.addEventListener('click',async e=>{
   i=Math.max(0,Math.min(d.chart.length-1,(i<0?d.chart.length-1:i)+Number(ds.step)));
   chartTurn=d.chart[i].turn;chart();return;
  }
- if(ds.bucket){messageFilter=ds.bucket;secondary()}
+ if(ds.bucket){visibleReplies.clear();messageFilter=ds.bucket;secondary()}
 });
 // Switch only the viewer. The active command channel is never reassigned.
 const roomButton=$('roomSwitch'),rooms=$('rooms');
