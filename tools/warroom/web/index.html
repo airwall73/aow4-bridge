@@ -26,7 +26,7 @@
 <div id="command">
 <div class="board">
 <section class="stage panel" id="stage">
-<div class="row cap"><div class="capname" id="screenName"></div><div class="actions"><button id="watchOpen" title="观看独立桌面上的游戏窗口" hidden><i data-i="live"></i><span>看实况</span></button><button id="heroJump" aria-controls="heroes" hidden><i data-i="imp"></i>英雄</button><button id="pin" title="连续点击画面，按 A、B、C 的顺序标记" aria-pressed="false"><i data-i="pin"></i><span>标记</span></button><button id="expand" title="放大原图，按 Esc 关闭"><i data-i="expand"></i><span>放大</span></button></div></div>
+<div class="row cap"><div class="capname" id="screenName"></div><div id="frameProgress"></div><div class="actions"><button id="watchOpen" title="观看独立桌面上的游戏窗口" hidden><i data-i="live"></i><span>看实况</span></button><button id="heroJump" aria-controls="heroes" hidden><i data-i="imp"></i>英雄</button><button id="pin" title="连续点击画面，按 A、B、C 的顺序标记" aria-pressed="false"><i data-i="pin"></i><span>标记</span></button><button id="expand" title="放大原图，按 Esc 关闭"><i data-i="expand"></i><span>放大</span></button></div></div>
 <div class="well" id="well"><div id="picture" class="picture"><img id="frame" alt="当前游戏画面" draggable="false"><div class="marks"></div></div>
 <div id="hint" hidden><span id="nextMark" aria-live="polite"></span><button data-undo="1" hidden>撤销</button><button data-pin-done="1">完成</button></div><div id="missing" hidden>这个时间点没有保留画面</div></div>
 <div id="frameTabs" class="row"></div></section>

@@ -79,6 +79,25 @@ assert.equal($('watchOpen').hidden,readonly||reviewing);
  assert.doesNotMatch(progressButtons({...x,progressRef:'bad'}),/附魔 1/);
  assert.match(progressButtons({...x,progressRef:'bad'}),/最新魔典与帝权 · T2/);
  assert.match(progressCard(x,'title'),/data-progress-id="first"/);
+ showImage(x);
+ assert.match($('frameProgress').innerHTML,/data-progress-id="first".*魔典与帝权 · T1/);
+ assert.match(latestProgress(),/最新魔典与帝权 · T2/);
+ assert.match(frameProgress({...x,turn:2}),/魔典与帝权 · T1/);
+ for(const progressRef of [null,'bad','now']){
+  showImage({...x,progressRef});
+  assert.match($('frameProgress').innerHTML,/魔典与帝权 · 未记录/);
+  assert.doesNotMatch($('frameProgress').innerHTML,/data-progress|最新/);
+ }
+ const other={...x,id:'other',progressRef:'also'};
+ const next={...then,active:['a']};
+ d.progress.snapshots.also=next;
+ d.items.push(other);
+ showImage(other);
+ assert.match($('frameProgress').innerHTML,/data-progress-id="other".*魔典与帝权 · T1/);
+ assert.equal(progressSnapshot(other.progressRef),next);
+ assert.equal(progressSnapshot(x.progressRef),then);
+ showImage(x);
+ assert.match($('frameProgress').innerHTML,/data-progress-id="first"/);
  assert.equal(progressSnapshot('__proto__'),null);
  assert.doesNotMatch(progressIcon({name:'魔典',icon:'../unsafe'}),/<img/);
  assert.match(progressIcon({name:'魔典',icon:'tech-1'}),new RegExp('/r/'+sampleKey+'/icon/tech-1'));

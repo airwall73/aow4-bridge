@@ -313,3 +313,24 @@ dialog{position:fixed;max-width:94vw;max-height:95dvh;border:1px solid var(--lin
 .entry .decisionRead svg{width:15px;height:15px}
 .entry .decisionRead:hover,.entry .decisionRead:focus-visible{background:#2d463f;border-color:var(--mint);color:#c3f7d7}
 @media(pointer:coarse){.entry .decisionRead{min-height:38px;padding-inline:13px}}
+
+/* Keep the decision's progress visible beside its frame, even on small screens. */
+#stage .cap{flex-wrap:wrap;justify-content:flex-start;row-gap:4px}
+#stage .cap .actions{margin-left:auto}
+#screenName small{display:inline;white-space:nowrap}
+#screenName b{display:block;max-width:18em}
+#frameProgress{display:flex;flex:none;white-space:nowrap}
+#frameProgress button{padding:5px 9px;gap:5px;border:1px solid #8e7347;background:#3a3020;color:#ffdc9a;font-size:13px;font-weight:600}
+#frameProgress button:hover,#frameProgress button:focus-visible{border-color:var(--gold);background:#534126;color:#fff0c8}
+#frameProgress svg{width:15px;height:15px}
+.noFrameProgress{font-size:12px;color:var(--muted)}
+@media(max-width:640px){
+ #screenName{gap:5px}
+ #screenName b{max-width:9em}
+ #frameProgress button{font-size:12px;gap:4px;min-height:34px;padding:4px 7px}
+ #frameProgress button i:last-child{display:none}
+}
+@media(max-width:360px){
+ #screenName small{font-size:11px}
+ #frameProgress button{padding-inline:5px}
+}

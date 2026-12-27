@@ -128,6 +128,14 @@ function spellGroups(ids,catalog){
  }
  return result;
 }
+// The tabs and gallery share one decision. Same-turn decisions may have different snapshots.
+function frameProgress(x){
+ const s=progressSnapshot(x.progressRef);
+ if(!s||s.turn>x.turn)return '<span class="noFrameProgress">魔典与帝权 · 未记录</span>';
+ const label='魔典与帝权 · T'+esc(s.turn);
+ return '<button data-progress="tomes" data-progress-id="'+esc(x.id)+'" aria-haspopup="dialog" title="查看此决定的魔典与帝权，记录于第 '+esc(s.turn)+' 回合">'+
+  icon('book')+label+icon('right')+'</button>';
+}
 function progressButtons(x,compact=false){
  const s=progressSnapshot(x.progressRef);
  if(!s||s.turn>x.turn){
@@ -331,6 +339,7 @@ function showImage(x){
  if(fid){$('frame').alt='第 '+x.turn+' 回合 · '+x.title;$('frame').src=viewUrl(fid)}}
  const t=Number(fid)/1e6;
  html('screenName','<span class="lit '+(same?'':'past')+'">'+(same?'最新画面':frozen?'已锁定':'回看')+'</span><b>'+esc(same?sceneNames[live.screen]||'游戏画面':tab?.s||'留存画面')+'</b><small>'+esc(same?rel(live.at,d.at):'第 '+x.turn+' 回合')+'</small>');
+ html('frameProgress',frameProgress(x));
  html('frameTabs','<div class="actions">'+(x.id===d.room.current&&d.room.online?act('follow','1',icon('live')+'跟随现场',following?'chosen':''):'')+
  shown.map(t=>act('frame',t.f,esc(t.s),!following&&t.f===fid?'chosen':'')).join('')+'</div><time title="画面记录时间">'+clock(t)+'</time>');
  if(!$('zoom').open)paintMarks();
