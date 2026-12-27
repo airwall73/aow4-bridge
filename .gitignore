@@ -30,6 +30,20 @@ tools/*
 !tools/memscan.c
 !tools/scanq.c
 
+# 本机指挥台只跟踪源码、网页、测试和说明。
+!tools/warroom/
+/tools/warroom/*
+!/tools/warroom/*.py
+!/tools/warroom/*.md
+!/tools/warroom/web/
+/tools/warroom/web/*
+!/tools/warroom/web/*.html
+!/tools/warroom/web/*.js
+!/tools/warroom/web/*.css
+!/tools/warroom/web/*.svg
+*.sqlite3
+*.sqlite3-*
+
 # 数据：仅提交类/布局映射；内存快照与游戏代码 dump 留在本地
 data/*
 !data/vtables.json

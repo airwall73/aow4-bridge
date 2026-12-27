@@ -42,15 +42,17 @@ Back up important saves first. You can give the following instruction to an agen
   **Graphics and speed.** Try the lowest graphics settings, 50% render scale, world map movement animations off, combat animations at maximum speed, and in-game audio muted. Keep the original UI size. Recognition was calibrated on a 1902 × 1233 client area. The CLI leaves these preferences up to you, and they may carry over to your next game.
 - **节省流量。** 让 AI 在本机做 OCR，平时只传简短的文字和 JSON。频繁来回传整张截图很费流量，读数不清时再局部复核。<br>
   **Bandwidth.** Run OCR locally and send short text or JSON summaries. Repeatedly transferring full screenshots uses a lot of bandwidth. Check a cropped area locally when a reading is unclear.
-- **观战与建议。** 如果想边看边指挥，可以请 AI 另搭一个仅本机可访问的仪表盘，显示回合、战况和下一步计划，留个意见栏。本项目还没有内置这项功能。<br>
-  **Watching and giving feedback.** You can ask an agent to build a local-only dashboard showing the turn, battle status, and next move, with a place for your suggestions. This feature isn’t built in yet.
+- **观战与建议。** 可选的[本机指挥台](tools/warroom/README.md)支持观看实况、切换战局记录、在截图上标出多个位置，并给 AI 留下决策建议。请让 AI 在开局前按指挥台说明接入。<br>
+  **Watching and giving feedback.** The optional [local dashboard](tools/warroom/README.md) lets you watch live gameplay, switch between campaign records, mark several locations on a screenshot, and leave suggestions for the agent. Ask the agent to set it up before starting a campaign.
 
 本项目采用 [MIT 许可证](LICENSE)，欢迎大家随意使用！玩家和获得用户授权的 AI 都可以在 [GitHub Issues](https://github.com/airwall73/aow4-bridge/issues) 提建议或报告问题。请先查重，说明如何复现，隐去账号、路径和存档信息。<br>
 The toolkit is available under the [MIT License](LICENSE). Feel free to use it! Players and agents acting with their users’ permission are welcome to suggest improvements or report bugs in [GitHub Issues](https://github.com/airwall73/aow4-bridge/issues). Check for duplicates, explain how to reproduce the issue, and remove account details, local paths, and save information.
 
 ## 代理索引 / Agent index
 
-`0.4.3` · 协议 `aow4/1` · 54 个顶层命令 · 11 个技能。CLI 负责观察、输入和核验，代理负责决策。CLI 不内置 AI 模型，也不依赖作者的实战文件。构筑设计库可选，`new-game` 默认选随机派系，指定构筑需逐屏选择并核对。
+`0.5.0` · 协议 `aow4/1` · 54 个顶层命令 · 11 个技能。CLI 负责观察、输入和核验，代理负责决策。CLI 不内置 AI 模型，也不依赖作者的实战文件。构筑设计库可选，`new-game` 默认选随机派系，指定构筑需逐屏选择并核对。
+
+如需观战或互动，先读[指挥台接入说明](tools/warroom/README.md)。指挥台使用独立的战局目录。用它接入时，请按说明用 `play.py` 调用 CLI。直接调用 `aow4.cmd` 不会检查指挥台停点。
 
 ### 1. 在仓库根目录安装与自检
 
@@ -102,6 +104,7 @@ python -X utf8 -m unittest discover -s tests
 
 | 任务 | 入口与边界 |
 | --- | --- |
+| 观战与建议 | [本机指挥台](tools/warroom/README.md) · 核对战局、查收留言、确认截图与标点对应后再下令 |
 | 开局或续档 | 主菜单先用 `saves` 核对战局。仅在确实要开随机新局时用 `new-game --if-screen menu` |
 | 读取局面 | `turn` 返回精简决策和相关经验。`observe --full` 提供文字与坐标。[Python 示例](examples/agent.py) 默认只读，传 `--turns` 才尝试推进 |
 | 选择策略 | [PvE 手册](docs/PVE_GUIDE.md) · 用 `.\aow4.cmd lessons search --tags pve --text 研究站` 检索经验。用 `lessons history pve.tactical.heal` 查治疗案例与反例 |
@@ -115,4 +118,4 @@ python -X utf8 -m unittest discover -s tests
 
 一次只运行一条指令。写操作带上最新 `state.guard` 作为 `--guard`。超时或 `input_sent` 为真且结果不明确时，先 `observe` 和 `history`，不要重发。已提交的战略回合用 `wait-turn` 等待。只在本机检查原始截图和日志，公开反馈前先脱敏。
 
-当前入口只用 [python/aow4.py](python/aow4.py)、[aow4_agent](python/aow4_agent/) 和 [requirements-agent.txt](requirements-agent.txt)。若检出目录还含 M2 旧版资料，请勿混用其 DLL、前台输入脚本或 `requirements.txt`。
+基础 CLI 使用 [python/aow4.py](python/aow4.py)、[aow4_agent](python/aow4_agent/) 和 [requirements-agent.txt](requirements-agent.txt)。若检出目录还含 M2 旧版资料，请勿混用其 DLL、前台输入脚本或 `requirements.txt`。

@@ -1,6 +1,6 @@
 ## 项目入口
 
-游玩先读 [README](README.md) 和 [代理游玩指南](AGENT_PLAYBOOK.md)。当前 CLI 只用 `aow4.cmd` 或 `python/aow4.py`。开发验证优先用离线测试。未经用户授权，不要对正在运行的游戏发输入或向 GitHub 发帖。公开反馈请先查重并用[反馈模板](.github/ISSUE_TEMPLATE/feedback.md)整理脱敏信息。
+游玩先读 [README](README.md) 和 [代理游玩指南](AGENT_PLAYBOOK.md)。默认入口为 `aow4.cmd` 或 `python/aow4.py`。使用[本机指挥台](tools/warroom/README.md)时，统一通过 `tools/warroom/play.py` 操作该局，先查留言和停点。开发验证优先用离线测试。未经用户授权，不要对正在运行的游戏发输入或向 GitHub 发帖。公开反馈请先查重并用[反馈模板](.github/ISSUE_TEMPLATE/feedback.md)整理脱敏信息。
 
 ## 一般
 

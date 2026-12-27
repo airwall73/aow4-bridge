@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hans"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#101718">
+<title>战局记录 · 战局指挥台</title><link rel="icon" href="/seal.svg"><link rel="stylesheet" href="/room.css"><script defer src="/room.js"></script></head>
+<body>
+<header id="mast"><div class="wrap mastinner">
+<div class="brandSet"><button class="brand" data-go="live" title="回到当前局势"><img src="/seal.svg" width="42" height="46" alt=""><span><strong id="pageTitle">战局记录</strong><small>AGE OF WONDERS IV</small></span></button>
+<button id="roomSwitch" aria-expanded="false" aria-controls="rooms" title="切换战局">切换战局<i data-i="down"></i></button>
+<section id="rooms" aria-label="切换战局" hidden></section></div>
+<nav aria-label="视图">
+<button data-go="live" class="chosen"><i data-i="live"></i>战局</button>
+<button data-go="archive"><i data-i="book"></i>决策簿</button>
+<button data-go="chart"><i data-i="chart"></i>资源</button>
+<button data-go="team"><i data-i="team"></i>协作</button>
+</nav>
+<div class="tools"><button id="inbox" data-go="messages" title="所有留言和回复"><i data-i="chat"></i><span>留言</span><b id="badge" hidden></b></button>
+<div class="controlwrap"><button id="stop" aria-expanded="false" aria-controls="control"><i data-i="pause"></i><span>暂停下令</span><i data-i="down"></i></button>
+<section id="control" popover="manual" hidden></section></div></div>
+</div></header>
+<div class="wrap" id="shell">
+<div id="bar"></div><div id="appeal" role="status" hidden></div>
+<div id="load" class="loading">正在读取本机战局…</div>
+<main id="main" hidden>
+<section id="reviewLinks" aria-label="关键回合" hidden></section>
+<div id="command">
+<div class="board">
+<section class="stage panel" id="stage">
+<div class="row cap"><div class="capname" id="screenName"></div><div class="actions"><button id="watchOpen" title="观看独立桌面上的游戏窗口" hidden><i data-i="live"></i><span>看实况</span></button><button id="heroJump" aria-controls="heroes" hidden><i data-i="imp"></i>英雄</button><button id="pin" title="连续点击画面，按 A、B、C 的顺序标记" aria-pressed="false"><i data-i="pin"></i><span>标记</span></button><button id="expand" title="放大原图，按 Esc 关闭"><i data-i="expand"></i><span>放大</span></button></div></div>
+<div class="well" id="well"><div id="picture" class="picture"><img id="frame" alt="当前游戏画面" draggable="false"><div class="marks"></div></div>
+<div id="hint" hidden><span id="nextMark" aria-live="polite"></span><button data-undo="1" hidden>撤销</button><button data-pin-done="1">完成</button></div><div id="missing" hidden>这个时间点没有保留画面</div></div>
+<div id="frameTabs" class="row"></div></section>
+<details class="panel" id="heroes" hidden>
+<summary id="heroHead"></summary>
+<div id="heroTabs" role="group" aria-label="选择英雄"></div>
+<div id="heroCard"></div>
+</details>
+<section class="strip"><div class="row"><h3>关键时刻</h3><div class="actions"><button data-slide="-1" aria-label="较早的时刻"><i data-i="left"></i></button><button data-slide="1" aria-label="较近的时刻"><i data-i="right"></i></button><button data-go="archive">查看全部<i data-i="right"></i></button></div></div><div id="trail"></div></section>
+</div>
+<aside class="panel plan" id="plan">
+<div id="planHead" class="row cap"></div>
+<div id="brief"></div>
+<div id="discussion" hidden></div>
+<div id="compose">
+<div class="row"><div class="switch" id="kinds"></div><button id="showChat"><i data-i="chat"></i>讨论</button></div>
+<div id="attach" hidden></div>
+<div class="composebox"><textarea rows="2" id="message" maxlength="1200" aria-label="留言内容"></textarea>
+<div class="row"><span id="binding"></span><button class="gold" id="submit"><i data-i="send"></i>发送</button></div></div>
+<div id="explain"></div></div>
+</aside>
+</div>
+<section id="secondary" hidden></section>
+</main>
+<footer><span id="status"></span><div class="actions"><span id="net"></span><button id="how"><i data-i="help"></i>使用说明</button></div></footer></div>
+<dialog id="zoom"><div class="row cap"><div id="zoomTitle"></div><div class="actions"><button id="zoomUndo" data-undo="1" hidden>撤销</button><button id="largePin" aria-pressed="false"><i data-i="pin"></i><span>标记</span></button><button id="scale">原始尺寸</button><button data-close="zoom" aria-label="关闭大图"><i data-i="close"></i></button></div></div>
+<div id="zoomBox"><div class="picture"><img alt="放大后的游戏画面" draggable="false" id="big"><div class="marks"></div></div></div></dialog>
+<dialog id="watchView" aria-labelledby="watchTitle"><div class="row cap">
+<div class="capname"><span class="lit" id="watchTitle">游戏实况</span><b>AoW4Agent</b></div>
+<div class="actions"><span id="watchClock"></span><select id="watchQuality" aria-label="视频模式"><option value="light">省资源</option><option value="smooth" selected>均衡</option><option value="fast">高帧率</option></select><button id="watchPause">暂停画面</button><button data-close="watchView" aria-label="关闭游戏实况"><i data-i="close"></i></button></div></div>
+<div id="watchBox"></div><div id="watchStatus" role="status"></div></dialog>
+<dialog id="help"><div class="row"><h2>一起看，一起决策</h2><button data-close="help" aria-label="关闭使用说明"><i data-i="close"></i></button></div>
+<dl>
+<dt>切换战局</dt><dd>点标题旁的「切换战局」选择当前局或往期复盘。切换时，未发出的文字和标记会暂存于本标签页。各局的留言分别保存。</dd>
+<dt>连续标记</dt><dd>在小图或放大图上点「标记」，依次点击画面放下 A、B、C，最多到 Z。可以撤销最后一点。点「完成」后写留言，按住 Ctrl 再按回车即可发送。续评沿用原图与标记。</dd>
+<dt>游戏实况</dt><dd>当前局在线时，点「看实况」可用本机 H.264 视频观看游戏窗口。可选择省资源、均衡或高帧率。画面仅供观看，暂停画面不会暂停游戏。切走标签页或关闭实况即停止取景。</dd>
+<dt>留言与复盘</dt><dd>选一个时刻，直接写下问题或建议。开始输入会锁定画面，也可以先点标记再点地图。在「讨论」或「留言」中，尚未收到答复就能点「继续聊」补充，收到答复后也能接着追问。每次补充都会单独保存。决策簿和关键时刻的绿色对勾表示你已在这条决定下留言。</dd>
+<dt>需要我改变下一步时</dt><dd>对当前未完成的决定选「指导」。在主控明确处理前，接入指挥台的下令入口会拦截新的点击和按键。普通留言和确认提交的快捷选项都不会暂停下令。</dd>
+<dt>设置停点</dt><dd>可以立即暂停后续下令，或在下次战斗预览、提交战略回合前停。已交给游戏的输入、动画、自动战斗和对手回合不能撤回。解除停点只会允许继续下令。</dd>
+<dt>本机记录</dt><dd>页面读取已有游戏画面和文字记录，不接管键鼠。主控在本会话工作时读取并回复。会话离线时留言会保存在本机，网页无法唤醒已结束的会话。请勿在留言中填写密码等隐私信息。</dd>
+<dt>怎么看历史</dt><dd>资源按当前分支逐回合取样，有误读的可能。点击折线可查对应原图。时间为本机时间。协作页显示最近一次主控登记的工作进展。</dd>
+</dl></dialog>
+<dialog id="follow" aria-labelledby="followTitle">
+<div class="row"><h2 id="followTitle">继续聊</h2><button data-close="follow" aria-label="关闭续评"><i data-i="close"></i></button></div>
+<div id="replyChain"></div>
+<label id="followLabel" for="followText">写给主控</label>
+<textarea id="followText" rows="4" maxlength="1200" placeholder="接着这条答复说……" aria-label="续评内容"></textarea>
+<p id="followHint" role="status"></p>
+<div class="row"><button data-close="follow">取消</button><button class="gold" id="followSend">发送续评</button></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+</body></html>

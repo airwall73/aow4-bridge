@@ -1,0 +1,31 @@
+#roomBanner {
+  background: #243831;
+  color: #d1e9dd;
+  font-size: 14px;
+  line-height: 1.6;
+  padding: 8px 16px;
+  text-align: center;
+}
+html[data-expired=true] #roomBanner {
+  position: sticky;
+  top: 0;
+  z-index: 150;
+  background: #54392c;
+  color: #ffdfab;
+}
+#roomBanner button {
+  margin: 0 0 0 .7em;
+  padding: 4px 12px;
+  color: inherit;
+  border: 1px solid currentColor;
+}
+html[data-archive=true] :is(#kinds,#attach,#pin,#largePin,#compose .composebox,#explain,#stop,#appeal,#status,#how),
+html[data-expired=true] :is(#stop,#submit,#followSend,#appeal,#brief .question button,#control,.continueThread) {
+  display: none !important;
+}
+html[data-archive=true] #compose>.row {justify-content: end}
+html[data-archive=true] #compose {padding: 8px 14px}
+html[data-archive=true] .plan {grid-template-rows: auto minmax(0,1fr) auto}
+html[data-feedback=true] :is(.controlwrap,#control,#stop,#net,[data-hold]) {
+  display: none !important;
+}
